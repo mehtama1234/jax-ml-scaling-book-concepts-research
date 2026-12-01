@@ -1,0 +1,128 @@
+{
+  "root_folder_id": "1QJhgTUV1xJFXwEN8HOiIeI6eON80WCmu",
+  "subfolder_id": "1qQZQuBI5atSGolN_xdrMQJAVILD3j9RD",
+  "files": {
+    "jax-sharding-jit-and-compiler-overlap-clean-writeup.md": {
+      "id": "16-LnT3BeLqjtDIKbWEnXQ4s-p7HHHwGLPx75dbR_UTg",
+      "as_gdoc": true,
+      "updated_at": "2026-12-01T21:36:11+00:00"
+    },
+    "jax-sharding-jit-and-compiler-overlap-notebooklm-source.md": {
+      "id": "1-gGd4bbBJZPtd6iiJtTfGfNZ2V0erYjNp7lQj4p-lKE",
+      "as_gdoc": true,
+      "updated_at": "2026-12-01T21:36:13+00:00"
+    },
+    "llm-inference-prefill-decode-and-latency-clean-writeup.md": {
+      "id": "1QNy-4j_hvR-2yh5rmVv1DTtKi9JErms0bAdlUSX2YVc",
+      "as_gdoc": true,
+      "updated_at": "2026-12-01T21:36:14+00:00"
+    },
+    "llm-inference-prefill-decode-and-latency-notebooklm-source.md": {
+      "id": "1a9USd3l94jEuXiaBFU-98FTkfj_nCzpc-DJKb9fq_Zk",
+      "as_gdoc": true,
+      "updated_at": "2026-12-01T21:36:17+00:00"
+    },
+    "parallel-training-dp-fsdp-tp-pp-clean-writeup.md": {
+      "id": "1BCPHgE37jclhvxSjpDv0zqh42d-4REuQ5k0QghvOTwY",
+      "as_gdoc": true,
+      "updated_at": "2026-12-01T21:36:20+00:00"
+    },
+    "parallel-training-dp-fsdp-tp-pp-notebooklm-source.md": {
+      "id": "1wBKGsTkbNGq4zcBLlManGDUEgUReTquviSiBJb-Hzy8",
+      "as_gdoc": true,
+      "updated_at": "2026-12-01T21:36:22+00:00"
+    },
+    "profiling-mfu-and-systems-diagnostics-clean-writeup.md": {
+      "id": "1nIhlg2E0Qf3hYXvVTc0DPkYW5Ng8v_gfV_Lvww62CFI",
+      "as_gdoc": true,
+      "updated_at": "2026-12-01T21:36:24+00:00"
+    },
+    "profiling-mfu-and-systems-diagnostics-notebooklm-source.md": {
+      "id": "1WzFGjE36CbuGBoNHBPYJCMi843-mmQkQNjnKzQ5HaNs",
+      "as_gdoc": true,
+      "updated_at": "2026-12-01T21:36:28+00:00"
+    },
+    "rooflines-and-arithmetic-intensity-clean-writeup.md": {
+      "id": "1cAhW9EXe7pRA4c3iKfceM52FCSE1lwycHSMLAKY21Ys",
+      "as_gdoc": true,
+      "updated_at": "2026-12-01T21:36:30+00:00"
+    },
+    "rooflines-and-arithmetic-intensity-notebooklm-source.md": {
+      "id": "1acNRMv2h6T7PFaE8qHaFTBQ78yif7o3jCBZ_CNj5-EU",
+      "as_gdoc": true,
+      "updated_at": "2026-12-01T21:36:33+00:00"
+    },
+    "sharded-matmuls-and-collectives-clean-writeup.md": {
+      "id": "1Ux6hEm-8l4ZIHL3IN0LlaIqn2tWJaj7dtWFf1vJM49Y",
+      "as_gdoc": true,
+      "updated_at": "2026-12-01T21:36:36+00:00"
+    },
+    "sharded-matmuls-and-collectives-notebooklm-source.md": {
+      "id": "1MCizulrebrQroS9B72DvSek8XnxIHDiucQZ49Q5cICY",
+      "as_gdoc": true,
+      "updated_at": "2026-12-01T21:36:38+00:00"
+    },
+    "tpu-and-gpu-accelerator-topologies-clean-writeup.md": {
+      "id": "1Sexy00hmz_e2rAJJt_WQgRdJri5wcLCA3iJdYugMaO0",
+      "as_gdoc": true,
+      "updated_at": "2026-12-01T21:36:40+00:00"
+    },
+    "tpu-and-gpu-accelerator-topologies-notebooklm-source.md": {
+      "id": "1Xuckb_95HBGOo-_c-WOy0lNsG2h3WUy6vQFRTZUzi7A",
+      "as_gdoc": true,
+      "updated_at": "2026-12-01T21:36:42+00:00"
+    },
+    "transformer-flops-memory-and-kv-math-clean-writeup.md": {
+      "id": "1UA4EZQKwydXoZew62LI2lDtX33DPfuF2c3uAmMzU6jQ",
+      "as_gdoc": true,
+      "updated_at": "2026-12-01T21:36:45+00:00"
+    },
+    "transformer-flops-memory-and-kv-math-notebooklm-source.md": {
+      "id": "1fYRYqKeGg1w5AF7vcmD8yeWgd7WjltNhhMbgpfNlkT0",
+      "as_gdoc": true,
+      "updated_at": "2026-12-01T21:36:47+00:00"
+    },
+    "jax-sharding-jit-and-compiler-overlap-podcast-prompt.txt": {
+      "id": "1V_uZh1_eAxhW8hTV71whKphCBKIXuL2n",
+      "as_gdoc": false,
+      "updated_at": "2026-12-01T21:36:48+00:00"
+    },
+    "llm-inference-prefill-decode-and-latency-podcast-prompt.txt": {
+      "id": "1cqR-5CRoTGNMIi1W6z9Z9q8NvXl0juKv",
+      "as_gdoc": false,
+      "updated_at": "2026-12-01T21:36:49+00:00"
+    },
+    "parallel-training-dp-fsdp-tp-pp-podcast-prompt.txt": {
+      "id": "1YURAp5qZ_4fgaFzOKhcUmreV14JNc0AI",
+      "as_gdoc": false,
+      "updated_at": "2026-12-01T21:36:49+00:00"
+    },
+    "profiling-mfu-and-systems-diagnostics-podcast-prompt.txt": {
+      "id": "1ciCDmGWBvWgOxBpqXj-tWwz550RnSNm6",
+      "as_gdoc": false,
+      "updated_at": "2026-12-01T21:36:50+00:00"
+    },
+    "rooflines-and-arithmetic-intensity-podcast-prompt.txt": {
+      "id": "1w0_c3N52uXURSguMafBUg_WDrvoB1VI5",
+      "as_gdoc": false,
+      "updated_at": "2026-12-01T21:36:51+00:00"
+    },
+    "sharded-matmuls-and-collectives-podcast-prompt.txt": {
+      "id": "1UrYWfCxn-b_x-rh53_tpcDNCPG5FkLe_",
+      "as_gdoc": false,
+      "updated_at": "2026-12-01T21:36:51+00:00"
+    },
+    "tpu-and-gpu-accelerator-topologies-podcast-prompt.txt": {
+      "id": "19Bivvj8cROG8GTschVATQofPm3aOa2gu",
+      "as_gdoc": false,
+      "updated_at": "2026-12-01T21:36:52+00:00"
+    },
+    "transformer-flops-memory-and-kv-math-podcast-prompt.txt": {
+      "id": "1CsopdLfPI8_7_yrl1_CehBmLeBrr2_8w",
+      "as_gdoc": false,
+      "updated_at": "2026-12-01T21:36:53+00:00"
+    }
+  },
+  "subfolder_url": "https://drive.google.com/drive/folders/1qQZQuBI5atSGolN_xdrMQJAVILD3j9RD",
+  "updated_at": "2026-12-01T21:36:53+00:00"
+}
