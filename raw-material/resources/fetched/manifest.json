@@ -1,0 +1,10 @@
+[
+  {
+    "slug": "scaling-book-homepage",
+    "url": "https://jax-ml.github.io/scaling-book/",
+    "raw_sha256": "e6f1a0fc46677a397d7860ab439197098e95977aa1d06f9e83e6ab09146b5021",
+    "extracted_path": "raw-material/resources/fetched/scaling-book-homepage.txt",
+    "extracted_sha256": "5585887d9e0b17db1da4de8943f212a79df099cf151ae71e1a8c010a949407dc",
+    "status": "fetched"
+  }
+]

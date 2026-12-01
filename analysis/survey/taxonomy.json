@@ -1,0 +1,218 @@
+{
+  "repo": "jax-ml-scaling-book-concepts-research",
+  "course_title": "How to Scale Your Model: A Systems View of LLMs on TPUs (and GPUs)",
+  "course_url": "https://jax-ml.github.io/scaling-book/",
+  "authors": [
+    "Jacob Austin, Sholto Douglas, Roy Frostig, Anselm Levskaya, Charlie Chen, Sharad Vikram, Federico Lebron, Peter Choy, Vinay Ramasesh, Albert Webson, Reiner Pope (Google DeepMind / JAX ML)"
+  ],
+  "pinned_sources": {
+    "book_chapters": "raw-material/extracted/index.json",
+    "homepage": "raw-material/resources/fetched/manifest.json",
+    "frontier_sources": "raw-material/frontier-sources/manifest.json"
+  },
+  "themes": [
+    {
+      "id": "theme-01",
+      "slug": "rooflines-and-arithmetic-intensity",
+      "wave": 1,
+      "title": "Rooflines, Arithmetic Intensity & Compute-vs-Memory Bounds",
+      "chapters": ["Part 0: Introduction", "Part 1: All About Rooflines (01-roofline.txt)"],
+      "fundamental_limit": "waiting_or_movement",
+      "subthemes": [
+        "Three hardware bounds: FLOPs/s, memory/network bandwidth, and memory capacity",
+        "Arithmetic intensity (FLOPs/byte) and the hardware ridge point (critical batch size)",
+        "Roofline modeling for dense matmuls, elementwise ops, and quantization"
+      ],
+      "three_lens": {
+        "academia_signal": "The roofline model reduces kernel runtime to max(T_math, T_comms), proving that operations below the hardware ridge point (FLOPs/s divided by bytes/s) cannot benefit from faster compute units.",
+        "industrial_lab_signal": "TPU v5p/Trillium and NVIDIA H100/B200 ridge points sit at 200-300+ FLOPs/byte in BF16, meaning any batch size below ~240 tokens in decode wastes matrix-multiply silicon.",
+        "industry_signal": "Production teams routinely buy faster GPUs/TPUs and see zero speedup on memory-bound workloads because they never checked whether their kernel sits left or right of the ridge point.",
+        "gap_diagnosis": "Algorithm designers count FLOPs as if memory were infinitely fast; on real accelerators, moving bytes across HBM and interconnects dominates until batch size or fusion lifts arithmetic intensity past the ridge point."
+      },
+      "cross_repo_bridges": [
+        "stanford-cs149-parallel-computing-concepts-research",
+        "mit-65940-efficient-ai-concepts-research"
+      ]
+    },
+    {
+      "id": "theme-02",
+      "slug": "tpu-and-gpu-accelerator-topologies",
+      "wave": 1,
+      "title": "TPU & GPU Microarchitecture, Torus/OCS Interconnects & NVLink Fabrics",
+      "chapters": ["Part 2: All About TPUs (03-tpus.txt)", "Part 12: How to Think About GPUs (13-gpus.txt)"],
+      "fundamental_limit": "waiting_or_movement",
+      "subthemes": [
+        "MXU systolic arrays & VPU/VMEM on TPUs vs. Streaming Multiprocessors, Tensor Cores & SRAM on GPUs",
+        "2D/3D torus ICI + Optical Circuit Switches (OCS) vs. NVLink domains + InfiniBand fat-trees",
+        "Asymmetric hardware scaling across generations (TPU v2->Ironwood, Hopper->Blackwell)"
+      ],
+      "three_lens": {
+        "academia_signal": "Network topology (torus bisection bandwidth vs. switched fat-tree) directly determines collective latency, ring bandwidth, and maximum fault-free pod size.",
+        "industrial_lab_signal": "TPU v4 (arXiv:2304.01433) pairs 4096-chip 3D torus pods with Optical Circuit Switches (<5% cost, <3% power) and SparseCores; TPU v2->Ironwood (arXiv:2606.15870) and Blackwell FlashAttention-4 (arXiv:2603.05451, 1613 TFLOPs/s BF16) show tensor-core FLOPs scaling faster than memory/non-matmul units.",
+        "industry_signal": "Choosing between TPU torus pods and NVLink/InfiniBand GPU clusters forces different parallelism shapes: TPUs reward clean 3D mesh mappings while GPUs rely on fast intra-node NVLink for tensor parallelism and scale-out RDMA for data/pipeline parallelism.",
+        "gap_diagnosis": "Portable ML code hides topology, yet mapping the wrong sharding axis across slow scale-out links instead of fast ICI/NVLink links can slash cluster MFU by 3-5x."
+      },
+      "frontier_anchors": [
+        "raw-material/frontier-sources/arxiv-2304-01433-tpu-v4.txt",
+        "raw-material/frontier-sources/arxiv-2606-15870-tpu-v2-to-ironwood.txt",
+        "raw-material/frontier-sources/arxiv-2603-05451-flashattention4.txt"
+      ],
+      "cross_repo_bridges": [
+        "berkeley-ee290-scalable-ai-concepts-research",
+        "cmu-10714-deep-learning-systems-concepts-research"
+      ]
+    },
+    {
+      "id": "theme-03",
+      "slug": "sharded-matmuls-and-collectives",
+      "wave": 1,
+      "title": "Sharded Matrix Multiplications & Collective Communication Primitives",
+      "chapters": ["Part 3: Sharded Matrices and How to Multiply Them (04-sharding.txt)"],
+      "fundamental_limit": "waiting_or_movement",
+      "subthemes": [
+        "Named tensor sharding notation and the four core collectives: AllGather, ReduceScatter, AllReduce, AllToAll",
+        "Contracting-axis vs. non-contracting-axis sharding in distributed matrix multiplications",
+        "Ring/torus bandwidth math, bidirectionality, and communication-compute overlap"
+      ],
+      "three_lens": {
+        "academia_signal": "Every sharded matmul reduces to two canonical cases: sharding a non-contracting axis needs an AllGather on one operand, while sharding the contracting axis produces partial sums requiring ReduceScatter or AllReduce.",
+        "industrial_lab_signal": "Decomposing AllReduce into ReduceScatter + AllGather unlocks FSDP/ZeRO sharding and lets compilers overlap communication slices with compute chunks.",
+        "industry_signal": "Unintended compiler-inserted AllGathers or unsharded AllToAll stalls in MoE routing silently destroy scaling efficiency as chip counts cross 64 to 4096+.",
+        "gap_diagnosis": "High-level array APIs make every matmul look identical, hiding whether a single sharding annotation triggers zero network traffic or gigabytes of cross-pod collectives."
+      },
+      "cross_repo_bridges": [
+        "stanford-cs149-parallel-computing-concepts-research",
+        "stanford-cs336-lm-from-scratch-concepts-research"
+      ]
+    },
+    {
+      "id": "theme-04",
+      "slug": "transformer-flops-memory-and-kv-math",
+      "wave": 1,
+      "title": "Transformer FLOPs, Activation Checkpointing & KV-Cache Accounting",
+      "chapters": ["Part 4: All the Transformer Math You Need to Know (05-transformers.txt)"],
+      "fundamental_limit": "boundary_constraint",
+      "subthemes": [
+        "Exact parameter, FLOP (6ND training / 2N decode), and byte accounting for dense & MoE Transformers",
+        "Training memory breakdown: weights, gradients, FP32 optimizer states, and activation checkpointing (remat)",
+        "KV-cache growth, GQA/MQA, and Multi-head Latent Attention (MLA) memory reduction"
+      ],
+      "three_lens": {
+        "academia_signal": "Transformer training requires ~6ND FLOPs and 16-18 bytes/param in mixed-precision AdamW plus O(batch * seq * layers * d_model) activations; selective rematerialization trades ~33% extra FLOPs for dramatic HBM savings.",
+        "industrial_lab_signal": "DeepSeek-V3 (arXiv:2412.19437) decouples total capacity (671B) from active per-token compute (37B) via MoE and compresses KV state via MLA, training on 14.8T tokens in 2.788M H800 hours.",
+        "industry_signal": "Out-of-memory (OOM) crashes during long-context training and KV-cache exhaustion during high-concurrency serving are the #1 operational hard boundaries on fixed-HBM chips.",
+        "gap_diagnosis": "Teams often size clusters from parameter counts alone (2 bytes/param), forgetting that FP32 Adam states, activations, and long-context KV caches multiply real HBM demand by 8-15x."
+      },
+      "frontier_anchors": [
+        "raw-material/frontier-sources/arxiv-2412-19437-deepseek-v3.txt"
+      ],
+      "cross_repo_bridges": [
+        "d2l-dive-into-deep-learning-concepts-research",
+        "stanford-cs336-lm-from-scratch-concepts-research"
+      ]
+    },
+    {
+      "id": "theme-05",
+      "slug": "parallel-training-dp-fsdp-tp-pp",
+      "wave": 2,
+      "title": "4D Parallel Training: Data Parallelism, FSDP, Tensor Parallelism & Pipeline Schedules",
+      "chapters": ["Part 5: How to Parallelize a Transformer for Training (06-training.txt)", "Part 6: Training LLaMA (07-applied-training.txt)"],
+      "fundamental_limit": "waiting_or_movement",
+      "subthemes": [
+        "Data Parallelism (DP) vs. ZeRO-1/2/3 (FSDP) communication-to-compute ratios and critical batch size",
+        "Megatron Tensor Parallelism (TP) activation collectives vs. Pipeline Parallelism (PP) bubble overhead",
+        "Context Parallelism (Ring Attention / Flexible CP) and asynchronous hierarchical ZeRO (AsyncHZP)"
+      ],
+      "three_lens": {
+        "academia_signal": "Each parallelism axis has a sharp arithmetic-intensity threshold: FSDP stays compute-bound above a critical tokens-per-chip ratio, TP scales up to ~8-16 chips before activation collectives dominate, and PP trades point-to-point bandwidth for pipeline bubbles.",
+        "industrial_lab_signal": "AsyncHZP (arXiv:2510.20111) adaptively reshards ZeRO across replica groups with multi-stream overlap, while Flexible Context Parallelism (arXiv:2602.21788) dynamically reconfigures Ring-CP for skewed sequence lengths (1.47x average, 2.24x on unbalanced batches).",
+        "industry_signal": "Training 70B-600B+ models on thousands of chips requires combining FSDP + TP + PP + CP tuned to the exact cluster interconnect hierarchy (intra-node NVLink/ICI vs. inter-node RDMA/DCN).",
+        "gap_diagnosis": "No single parallelism dimension scales cleanly to 10,000 chips: pure DP runs out of HBM, pure TP saturates links past ~8-16 chips, and pure PP wastes silicon in startup/flush bubbles."
+      },
+      "frontier_anchors": [
+        "raw-material/frontier-sources/arxiv-2510-20111-asynchzp.txt",
+        "raw-material/frontier-sources/arxiv-2602-21788-flexible-cp.txt"
+      ],
+      "cross_repo_bridges": [
+        "berkeley-ee290-scalable-ai-concepts-research",
+        "mit-65840-distributed-systems-concepts-research"
+      ]
+    },
+    {
+      "id": "theme-06",
+      "slug": "llm-inference-prefill-decode-and-latency",
+      "wave": 2,
+      "title": "LLM Inference Physics: Prefill vs. Decode, Batch-Size Knee & Speculative/Disaggregated Serving",
+      "chapters": ["Part 7: All About Transformer Inference (08-inference.txt)", "Part 8: Serving LLaMA (09-applied-inference.txt)"],
+      "fundamental_limit": "waiting_or_movement",
+      "subthemes": [
+        "Throughput vs. latency Pareto frontier: TTFT (prefill) and TPOT (decode) roofs",
+        "Weight-sharded decode, KV-cache capacity limits, and continuous batching",
+        "Prefill-decode disaggregation (DistServe) and multi-token speculative decoding (EAGLE-3)"
+      ],
+      "three_lens": {
+        "academia_signal": "Autoregressive decode reads all model weights plus the full KV cache to generate a single token per sequence, pinning arithmetic intensity near batch_size until hitting the hardware ridge point (~240).",
+        "industrial_lab_signal": "DistServe (arXiv:2401.09670) disaggregates prefill & decode for up to 7.4x higher request rate or 12.6x tighter SLOs (>90% compliant); EAGLE-3 (arXiv:2503.01840) uses multi-layer feature fusion + direct token drafting for up to 6.5x latency speedup (1.38x throughput at batch 64 in SGLang).",
+        "industry_signal": "Serving economics hinge on tokens/second/dollar inside strict p99 TTFT and TPOT SLOs; quantization (INT8/FP8/FP4), KV compression, disaggregation, and speculative drafting are mandatory to move up the Pareto frontier.",
+        "gap_diagnosis": "Training maximizes throughput with huge batches; interactive serving must deliver low per-user latency at small effective batches, turning inference into a memory-bandwidth and scheduling problem."
+      },
+      "frontier_anchors": [
+        "raw-material/frontier-sources/arxiv-2401-09670-distserve.txt",
+        "raw-material/frontier-sources/arxiv-2503-01840-eagle3.txt"
+      ],
+      "cross_repo_bridges": [
+        "d2l-dive-into-deep-learning-concepts-research",
+        "mit-65940-efficient-ai-concepts-research"
+      ]
+    },
+    {
+      "id": "theme-07",
+      "slug": "jax-sharding-jit-and-compiler-overlap",
+      "wave": 2,
+      "title": "JAX jit, Explicit Sharding (shard_map), XLA Fusion & Compute-Communication Overlap",
+      "chapters": ["Part 10: All About JAX (11-jax-stuff.txt)"],
+      "fundamental_limit": "feedback_or_delay",
+      "subthemes": [
+        "GSPMD automatic sharding propagation vs. explicit shard_map manual collective control",
+        "XLA whole-program tracing, operator fusion, and host-device asynchronous dispatch",
+        "Custom kernels (Pallas / CuTe-DSL) and hiding collective latency via async pipelining"
+      ],
+      "three_lens": {
+        "academia_signal": "Whole-graph compilation (JAX -> StableHLO -> XLA) fuses memory-bound elementwise chains into single SRAM passes and schedules asynchronous collectives across the computation graph.",
+        "industrial_lab_signal": "When automatic GSPMD heuristics mis-shard an axis, explicit shard_map and custom kernel DSLs (Pallas on TPU/GPU; CuTe-DSL in FlashAttention-4 arXiv:2603.05451 with 20-30x faster compile times than C++ templates) recover deterministic peak utilization.",
+        "industry_signal": "Silent Python host-to-device synchronization (e.g., logging scalars every step) or accidental resharding copies inside a compiled step can stall a 1000-chip run by 20-50%.",
+        "gap_diagnosis": "Eager line-by-line execution exposes host dispatch delay and unfused HBM traffic; compiled SPMD execution eliminates those stalls only when programmers prevent silent host barriers and unintended resharding."
+      },
+      "frontier_anchors": [
+        "raw-material/frontier-sources/arxiv-2603-05451-flashattention4.txt"
+      ],
+      "cross_repo_bridges": [
+        "cmu-10714-deep-learning-systems-concepts-research",
+        "stanford-cs149-parallel-computing-concepts-research"
+      ]
+    },
+    {
+      "id": "theme-08",
+      "slug": "profiling-mfu-and-systems-diagnostics",
+      "wave": 2,
+      "title": "Profiling, Model FLOPs Utilization (MFU) & Bottleneck-First Performance Debugging",
+      "chapters": ["Part 9: Profiling (10-profiling.txt)", "Part 11: Conclusions (12-conclusion.txt)"],
+      "fundamental_limit": "incentive_or_proxy_gap",
+      "subthemes": [
+        "Model FLOPs Utilization (MFU) vs. Hardware FLOPs Utilization (HFU) and theoretical step-time roofs",
+        "Reading XProf / TensorBoard traces: idle bubbles, un-overlapped collectives, host input stalls, and memory fragmentation",
+        "First-principles back-of-the-envelope verification before writing optimization code"
+      ],
+      "three_lens": {
+        "academia_signal": "Comparing measured step time against the analytical roofline lower bound T_roof = max(T_math, T_hbm, T_comms) separates fundamental hardware limits from fixable software waste.",
+        "industrial_lab_signal": "Frontier training teams track MFU (typically targeting 40-60%+ on dense models) rather than raw HFU, because recomputation/remat inflates HFU while lowering useful tokens/sec.",
+        "industry_signal": "Engineers frequently optimize a 2% kernel while leaving a 35% input-pipeline stall, un-overlapped AllGather, or Python host sync untouched because they skipped trace-level profiling.",
+        "gap_diagnosis": "Using HFU or local microbenchmarks as a proxy for cluster efficiency hides wasted recomputation, communication bubbles, and input starvation; only end-to-end MFU against the roofline bound diagnoses the real bottleneck."
+      },
+      "cross_repo_bridges": [
+        "berkeley-ee290-scalable-ai-concepts-research",
+        "cmu-mlip-ai-engineering-concepts-research"
+      ]
+    }
+  ]
+}

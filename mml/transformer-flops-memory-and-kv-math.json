@@ -1,0 +1,102 @@
+{
+  "contract": "first_principles_mml_packet.v1",
+  "id": "domain_synthesis:transformer-flops-memory-and-kv-math",
+  "kind": "domain_synthesis",
+  "domain_id": "jax-ml-scaling-book-concepts-research",
+  "title": "Why does training a model need eight times more memory than storing its weights alone?",
+  "question_and_purpose": "Why does a 70-billion-parameter model that weighs 140 gigabytes on disk crash with out-of-memory errors even across multiple 80-gigabyte chips during training?",
+  "prior_understanding": "unknown",
+  "everyday_words": [
+    "blueprint",
+    "ledger",
+    "scratchpad",
+    "recompute",
+    "ceiling"
+  ],
+  "layer_1_plain_answer": "Storing a model's weights is just holding the final blueprint, while training also keeps high-precision master copies, gradient notes, and a two-part optimizer ledger plus a huge scratchpad of intermediate layer results. Those extra records push memory past the chip ceiling by eight to fifteen times. Dropping parts of the scratchpad to recompute later trades extra math for fitting inside memory, unless you shard across more chips.",
+  "why_ladder": {
+    "what_changed": "Mixed-precision AdamW accounting tracks 16-18 bytes/parameter plus O(batch * seq * layers * d_model) activations, mitigated by activation checkpointing (remat), FSDP sharding, and MLA/MoE compression.",
+    "why_it_helps": "Accounting for FP32 master weights (4B), BF16 weights (2B), gradients (2-4B), two FP32 Adam moments (8B), and saved activations reveals exact HBM ceilings before launch, while activation checkpointing cuts scratchpad memory 5-10x for ~33% extra FLOPs.",
+    "why_that_matters": "It prevents out-of-memory crashes and reveals why large-scale training and long-context serving require sharding, rematerialization, or compressed KV states (like DeepSeek-V3's MLA + 671B/37B MoE in arXiv:2412.19437).",
+    "fundamental_limit": "boundary_constraint",
+    "simple_picture": "Renovating a house where the finished furniture fits in one room, yet the blueprints, backup lumber, receipts, and workbenches fill eight rooms unless you rent more space or clear workbenches between steps.",
+    "disproof_test": "Sum static mixed-precision AdamW state (16 bytes/param) plus forward activations for a 70B dense Transformer against an 80 GB chip HBM ceiling; if training state fit inside 80 GB without sharding or rematerialization, the capacity-boundary explanation would be falsified."
+  },
+  "familiar_situation": {
+    "example": "Editing a 10 GB feature film requires over 100 GB of scratch disk for raw takes, undo history, color-grade metadata, and render caches unless you purge and re-render intermediate clips.",
+    "what_analogy_does_not_preserve": "Video scratch disks can spill slowly to SSDs, whereas GPU/TPU HBM is a hard capacity cliff where exceeding available bytes crashes the training step immediately."
+  },
+  "concepts": [
+    {
+      "word": "blueprint",
+      "meaning": "The model's BF16 weights used during forward and inference passes (2 bytes/param)."
+    },
+    {
+      "word": "ledger",
+      "meaning": "FP32 master weights, gradients, and two AdamW momentum/variance buffers (14-16 extra bytes/param)."
+    },
+    {
+      "word": "scratchpad",
+      "meaning": "Saved intermediate layer activations needed to compute backward gradients."
+    },
+    {
+      "word": "recompute",
+      "meaning": "Activation checkpointing: discarding scratchpad entries and recalculating them during backprop."
+    },
+    {
+      "word": "ceiling",
+      "meaning": "The hard physical HBM gigabyte limit per accelerator chip."
+    }
+  ],
+  "relationships": [
+    "Optimizer ledgers and master weights multiply static memory 8-9x over the raw BF16 blueprint.",
+    "Long contexts and large batches blow up the activation scratchpad past the chip ceiling.",
+    "Selective recomputation trades ~33% extra FLOPs to slash scratchpad memory and fit larger batches."
+  ],
+  "mechanism": [
+    "Compute training FLOPs (~6ND dense, ~8ND with full remat) and static state (16-18 bytes/param for mixed-precision AdamW).",
+    "Add forward activation scratchpad proportional to batch * sequence_length * layers * hidden_dim.",
+    "Apply activation checkpointing (remat) to discard cheap intermediate activations and recompute them on demand in backward.",
+    "During serving, apply GQA or MLA to shrink the growing KV-cache scratchpad and MoE to decouple total parameters from active per-token FLOPs."
+  ],
+  "boundary": "When training with memory-light optimizers (e.g., SGD without momentum, 8-bit Adam, or sharded FP8 states) or small inference batches, the 8-9x static multiplier shrinks substantially.",
+  "precise_terms": [
+    {
+      "term": "6ND Training FLOP Rule",
+      "plain_anchor": "about 2N forward plus 4N backward math operations per parameter per training token"
+    },
+    {
+      "term": "Mixed-Precision AdamW State (16-18 B/param)",
+      "plain_anchor": "the BF16 blueprint plus FP32 master weights, gradients, and two Adam ledger tables"
+    },
+    {
+      "term": "Activation Checkpointing (Rematerialization)",
+      "plain_anchor": "dropping intermediate scratchpad tensors and recomputing them in backward to stay under the HBM ceiling"
+    },
+    {
+      "term": "Multi-head Latent Attention (MLA) & MoE",
+      "plain_anchor": "compressing the serving KV scratchpad and activating only a small slice of weights per token"
+    }
+  ],
+  "evidence": {
+    "source": "research/deep-surveys/transformer-flops-memory-and-kv-math.md",
+    "inspection_scope": "complete_source_read",
+    "what_proof_does_not_establish": "The 6ND rule omits quadratic attention FLOPs (4 L d_model per layer), which grow significant once sequence length L >> 6 d_model.",
+    "source_sha256": "767e654ea0882abfaeb1e3b74941b9167c0e836c205acbac89100c72a50183d6"
+  },
+  "challenge": "Doesn't activation checkpointing make training 33% slower? Often it makes training faster overall, because freeing HBM lets you raise batch size past the roofline ridge point and avoid extra cross-node sharding overhead.",
+  "transfer": {
+    "scenario": "A mobile app bundles a 1 GB photo library, yet applying batch filters crashes phones with 4 GB RAM because the app caches every intermediate undo layer in memory simultaneously.",
+    "question": "Why does a 1 GB library overflow 4 GB RAM, and what compute-for-memory trade fixes the crash?"
+  },
+  "rubric": {
+    "strong": "Identifies intermediate scratchpad/undo layers as the hidden memory multiplier hitting the hard RAM ceiling, and prescribes checkpointing only key stages while recomputing intermediate filters on demand.",
+    "partial": "Recognizes caches use extra RAM but only suggests buying phones with more RAM.",
+    "misconception": "Assumes a 1 GB input can never require more than 1 GB of working memory."
+  },
+  "revision_data": {
+    "version": 1,
+    "review_status": "draft_awaiting_meaning_review",
+    "claims_allowed": false
+  }
+}

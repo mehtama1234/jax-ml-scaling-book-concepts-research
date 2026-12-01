@@ -1,0 +1,102 @@
+{
+  "contract": "first_principles_mml_packet.v1",
+  "id": "domain_synthesis:tpu-and-gpu-accelerator-topologies",
+  "kind": "domain_synthesis",
+  "domain_id": "jax-ml-scaling-book-concepts-research",
+  "title": "Why does splitting a model across the wrong network cable slow a supercomputer down fivefold?",
+  "question_and_purpose": "Why does mapping high-frequency model splits across slow inter-node cables instead of fast local links waste most of a cluster's math power?",
+  "prior_understanding": "unknown",
+  "everyday_words": [
+    "lanes",
+    "bridge",
+    "neighborhood",
+    "switch",
+    "traffic"
+  ],
+  "layer_1_plain_answer": "Inside a local neighborhood of chips, wide private lanes move huge traffic almost instantly, while crossing to another rack squeezes through a narrow bridge. Splitting a layer's tightest work across that narrow bridge stalls every chip waiting on replies. Keeping frequent chatter inside the fast neighborhood and saving bridges for rare updates keeps the cluster busy, unless optical switches widen the paths.",
+  "why_ladder": {
+    "what_changed": "TPU pods wire chips in 2D/3D toruses with Optical Circuit Switches (OCSes), while GPU clusters pair fast intra-node NVLink domains with slower inter-node InfiniBand/RoCE fat-trees.",
+    "why_it_helps": "Aligning high-frequency collectives (tensor parallelism) to fast local ICI/NVLink lanes and lower-frequency collectives (data/pipeline parallelism) to scale-out bridges matches each communication volume to the physical link tier that can sustain it without stalling compute.",
+    "why_that_matters": "It removes cross-rack link saturation and respects asymmetric hardware scaling (e.g. Blackwell B200 tensor cores outpacing memory/non-matmul units in arXiv:2603.05451, and TPU v4 OCS pods scaling to 4,096 chips at <5% cost in arXiv:2304.01433).",
+    "fundamental_limit": "waiting_or_movement",
+    "simple_picture": "Two chefs sharing a cutting board on the same counter versus texting a chef across town every time they chop one onion: frequent back-and-forth only works across short, wide paths.",
+    "disproof_test": "Compare an 8-way Tensor Parallel AllReduce mapped onto 450 GB/s intra-node NVLink/ICI versus 50 GB/s inter-node scale-out links at fixed model width; if moving TP onto the slower bridge did not inflate collective time ~9x and collapse MFU, the topology-hierarchy explanation would be falsified."
+  },
+  "familiar_situation": {
+    "example": "A factory floor where closely collaborating assembly stations sit on one high-speed conveyor belt, while finished pallets move between buildings on slower trucks.",
+    "what_analogy_does_not_preserve": "Unlike fixed factory walls, TPU v4 Optical Circuit Switches dynamically rewire 3D torus slices around failed cubes and match pod aspect ratios to specific job shapes."
+  },
+  "concepts": [
+    {
+      "word": "lanes",
+      "meaning": "Ultra-fast local chip-to-chip links (TPU ICI or GPU NVLink)."
+    },
+    {
+      "word": "bridge",
+      "meaning": "Slower scale-out network links connecting separate server nodes or pods."
+    },
+    {
+      "word": "neighborhood",
+      "meaning": "A tightly coupled group of chips sharing fast direct links (a node, NVL72 rack, or TPU cube)."
+    },
+    {
+      "word": "switch",
+      "meaning": "Optical or electrical routing hardware (OCS / NVSwitch / InfiniBand) steering traffic across chips."
+    },
+    {
+      "word": "traffic",
+      "meaning": "Collective tensor bytes exchanged during distributed forward and backward passes."
+    }
+  ],
+  "relationships": [
+    "Local neighborhood lanes carry an order of magnitude more bandwidth per chip than cross-rack bridges.",
+    "Placing frequent per-layer traffic onto a narrow bridge stalls compute across every chip.",
+    "Matching each parallelism axis to the matching link tier keeps matrix engines fed."
+  ],
+  "mechanism": [
+    "Inside each chip, feed wide systolic MXUs (TPU) or Tensor Cores (GPU) from on-chip VMEM/SRAM.",
+    "Map high-frequency per-layer collectives (Tensor Parallelism) onto fast local ICI or NVLink lanes.",
+    "Map lower-frequency collectives (Data/FSDP or Pipeline Parallelism) onto slower scale-out bridges (DCN / InfiniBand).",
+    "Use optical reconfiguration (OCS on TPU) or NVLink rack domains (NVL72 on GPU) to expand fast neighborhoods and route around hardware faults."
+  ],
+  "boundary": "If a workload is small enough to fit inside a single fast neighborhood (e.g., 8 GPUs or one 64-chip TPU cube), inter-node bridge bandwidth never triggers.",
+  "precise_terms": [
+    {
+      "term": "TPU 3D Torus ICI & Optical Circuit Switches (OCS)",
+      "plain_anchor": "direct neighborhood lanes between TPU chips plus reconfigurable optical switches connecting 64-chip cubes"
+    },
+    {
+      "term": "GPU NVLink / NVSwitch vs. InfiniBand Fat-Tree",
+      "plain_anchor": "wide local lanes inside a GPU node versus narrower cross-node network bridges"
+    },
+    {
+      "term": "Asymmetric Hardware Scaling",
+      "plain_anchor": "matrix math units doubling faster than memory bandwidth or special-function units across chip generations"
+    },
+    {
+      "term": "Bisection Bandwidth",
+      "plain_anchor": "total traffic capacity across the narrowest cut dividing a cluster in half"
+    }
+  ],
+  "evidence": {
+    "source": "research/deep-surveys/tpu-and-gpu-accelerator-topologies.md",
+    "inspection_scope": "complete_source_read",
+    "what_proof_does_not_establish": "TPU v4's 2.1x speedup over v3 and OCS <5% cost (arXiv:2304.01433) or Blackwell FA-4's 1613 TFLOPs/s (arXiv:2603.05451) measure well-mapped workloads and do not protect poorly sharded user code.",
+    "source_sha256": "09563fe2581c639a91102c5a3a45457941f7940f152cd368d3dd0b0d9a7187dd"
+  },
+  "challenge": "If GPUs have NVSwitch all-to-all links, aren't they always better than a TPU torus? Only inside one NVLink domain; across thousands of chips, a 3D torus + OCS avoids expensive multi-tier electrical fat-tree switches while maintaining high nearest-neighbor ring bandwidth.",
+  "transfer": {
+    "scenario": "A distributed database replicates write-heavy transaction logs across two continents over a 1 Gbps link while keeping read-only nightly backups on a 100 Gbps local fiber.",
+    "question": "Why does write latency spike dramatically, and how should the two traffic types be swapped across the links?"
+  },
+  "rubric": {
+    "strong": "Identifies mismatch between high-frequency synchronous traffic and the slow link; prescribes placing synchronous logs on the fast local fiber and infrequent bulk backups on the slower wide-area link.",
+    "partial": "Notices the 1 Gbps link is slow without separating synchronous frequency from link tier.",
+    "misconception": "Claims total bytes per day are all that matter regardless of synchronous per-step waiting."
+  },
+  "revision_data": {
+    "version": 1,
+    "review_status": "draft_awaiting_meaning_review",
+    "claims_allowed": false
+  }
+}

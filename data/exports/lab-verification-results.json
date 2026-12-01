@@ -1,0 +1,66 @@
+{
+  "generated_at": "2026-12-01T21:32:43+00:00",
+  "lab_count": 4,
+  "labs": [
+    {
+      "lab_id": "lab01_roofline_knee",
+      "topic": "Rooflines, Arithmetic Intensity & Compute-vs-Memory Bounds",
+      "fundamental_limit": "waiting_or_movement",
+      "metrics": {
+        "ridge_point_flops_per_byte": 166.3,
+        "batch1_time_us": 12.16,
+        "batch1_2x_compute_speedup": 1.0,
+        "batch64_time_us": 12.54,
+        "batch512_time_us": 37.43,
+        "batch512_2x_compute_speedup": 2.0
+      },
+      "takeaway": "Below the hardware ridge point (166.3 FLOPs/byte), doubling peak TFLOPs gives exactly 1.000x speedup at batch=1 (12.16 us), whereas at batch=512 (compute-bound) it speeds up the matmul by 2.00x."
+    },
+    {
+      "lab_id": "lab02_topology_mapping",
+      "topic": "TPU & GPU Microarchitecture, Torus/OCS Interconnects & NVLink Fabrics",
+      "fundamental_limit": "waiting_or_movement",
+      "metrics": {
+        "tp_ways": 8,
+        "compute_time_ms": 0.486,
+        "nvlink_450gbs_comm_ms": 0.261,
+        "nvlink_450gbs_mfu_pct": 65.1,
+        "scaleout_50gbs_comm_ms": 2.349,
+        "scaleout_50gbs_mfu_pct": 17.2,
+        "comm_slowdown_x": 9.0
+      },
+      "takeaway": "Mapping 8-way Tensor Parallelism onto 450 GB/s intra-node NVLink/ICI keeps MFU at 65.1%, whereas placing the exact same sharding across 50 GB/s inter-node links inflates collective time 9.0x and collapses MFU to 17.2%."
+    },
+    {
+      "lab_id": "lab03_sharded_matmul_collectives",
+      "topic": "Sharded Matrix Multiplications & Collective Communication Primitives",
+      "fundamental_limit": "waiting_or_movement",
+      "metrics": {
+        "chips_N": 8,
+        "output_tensor_mb": 67.11,
+        "outer_sharding_comm_mb": 0.0,
+        "contracting_reducescatter_mb": 58.72,
+        "contracting_allreduce_mb": 117.44,
+        "allreduce_to_reducescatter_ratio": 2.0,
+        "reducescatter_time_us": 293.6,
+        "allreduce_time_us": 587.2
+      },
+      "takeaway": "Sharding the non-contracting outer axis transfers 0 MB across the network; sharding the shared contracting axis forces a merge where AllReduce moves exactly 2.0x the bytes of ReduceScatter (117.4 MB vs 58.7 MB per chip)."
+    },
+    {
+      "lab_id": "lab04_transformer_hbm_budget",
+      "topic": "Transformer FLOPs, Activation Checkpointing & KV-Cache Accounting",
+      "fundamental_limit": "boundary_constraint",
+      "metrics": {
+        "bf16_weights_only_gb": 140.0,
+        "static_adamw_state_gb": 1120.0,
+        "static_to_weights_multiplier": 8.0,
+        "activations_no_remat_gb": 730.1,
+        "activations_with_remat_gb": 42.9,
+        "remat_activation_savings_x": 17.0,
+        "per_chip_64way_fsdp_remat_gb": 18.17
+      },
+      "takeaway": "A 70B model's BF16 weights take 140 GB, yet mixed-precision AdamW multiplies static state 8.0x to 1,120 GB plus 730 GB of un-checkpointed activations; activation checkpointing cuts activations 17x, and 64-way FSDP brings per-chip HBM down to 18.2 GB."
+    }
+  ]
+}

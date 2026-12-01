@@ -1,0 +1,98 @@
+[
+  {
+    "slug": "arxiv-2304-01433-tpu-v4",
+    "title": "TPU v4: An Optically Reconfigurable Supercomputer for ML",
+    "lens": "industrial_lab",
+    "url": "https://arxiv.org/abs/2304.01433",
+    "raw_sha256": "310dabfbf8de77523af9a4a0d113e7010867c7e07d88a049eb671d3ce17b6d04",
+    "extracted_path": "raw-material/frontier-sources/arxiv-2304-01433-tpu-v4.txt",
+    "extracted_sha256": "9f4d5ad63c0a918e483a5bada9ed9d354020a4fb3ed97d8518b1c3b5f9b8f35b",
+    "bytes": 43778,
+    "status": "fetched",
+    "fetched_at": "2026-12-01T21:28:21+00:00"
+  },
+  {
+    "slug": "arxiv-2606-15870-tpu-v2-to-ironwood",
+    "title": "Google's Training Supercomputers from TPU v2 to Ironwood",
+    "lens": "industrial_lab",
+    "url": "https://arxiv.org/abs/2606.15870",
+    "raw_sha256": "1dc3461d494f8f8947f11d5ae6b0f6cc0bb0f0a112a5bf2c6e2956edc45305b6",
+    "extracted_path": "raw-material/frontier-sources/arxiv-2606-15870-tpu-v2-to-ironwood.txt",
+    "extracted_sha256": "50f690670dbd79152af89345c0f71994fc395dc1175341be1b249245626d1a8d",
+    "bytes": 43552,
+    "status": "fetched",
+    "fetched_at": "2026-12-01T21:28:21+00:00"
+  },
+  {
+    "slug": "arxiv-2603-05451-flashattention4",
+    "title": "FlashAttention-4: Asymmetric Hardware Scaling",
+    "lens": "industrial_lab",
+    "url": "https://arxiv.org/abs/2603.05451",
+    "raw_sha256": "fcc14de7fae1b1b9d2d2ce6ab29e90cff1c1ca115ba24b39161e0676bcbe9ef1",
+    "extracted_path": "raw-material/frontier-sources/arxiv-2603-05451-flashattention4.txt",
+    "extracted_sha256": "5aa47b4061a75d908779d882a026c44328a7e9dd062dfbf5f0abfe7a8cf31959",
+    "bytes": 42090,
+    "status": "fetched",
+    "fetched_at": "2026-12-01T21:28:21+00:00"
+  },
+  {
+    "slug": "arxiv-2602-21788-flexible-cp",
+    "title": "Efficient Scaling of LLM Training with Flexible Context Parallelism",
+    "lens": "academia",
+    "url": "https://arxiv.org/abs/2602.21788",
+    "raw_sha256": "57c562d526597a6816ae4353b6b2a087e22d7519e5177b61b82d5e933044eecc",
+    "extracted_path": "raw-material/frontier-sources/arxiv-2602-21788-flexible-cp.txt",
+    "extracted_sha256": "a3114b5f0c9da27fee08c70493118c362cf01216d32145bb7ef644c8acaa05d9",
+    "bytes": 41094,
+    "status": "fetched",
+    "fetched_at": "2026-12-01T21:28:21+00:00"
+  },
+  {
+    "slug": "arxiv-2503-01840-eagle3",
+    "title": "EAGLE-3: Scaling up Inference Acceleration of LLMs",
+    "lens": "academia",
+    "url": "https://arxiv.org/abs/2503.01840",
+    "raw_sha256": "ea2a6483c2045f0b0d3e6c9b789193881535a266f78920bd84e0e1f99b6b7fd9",
+    "extracted_path": "raw-material/frontier-sources/arxiv-2503-01840-eagle3.txt",
+    "extracted_sha256": "4fec725c8a9511cfda48bb827aa6d3a0b14b7a99e0e3cdbfcddccfe3184f69a2",
+    "bytes": 42071,
+    "status": "fetched",
+    "fetched_at": "2026-12-01T21:28:21+00:00"
+  },
+  {
+    "slug": "arxiv-2401-09670-distserve",
+    "title": "DistServe: Disaggregating Prefill and Decoding",
+    "lens": "industry",
+    "url": "https://arxiv.org/abs/2401.09670",
+    "raw_sha256": "6087e937554ede0ead333b35e0fb43903d9f817100b91c970eca13132bca95bb",
+    "extracted_path": "raw-material/frontier-sources/arxiv-2401-09670-distserve.txt",
+    "extracted_sha256": "64fdfb301fb4c4783d1ea9128b4f65053c1b957d812b945c05419ae9b92ec75b",
+    "bytes": 44474,
+    "status": "fetched",
+    "fetched_at": "2026-12-01T21:28:21+00:00"
+  },
+  {
+    "slug": "arxiv-2412-19437-deepseek-v3",
+    "title": "DeepSeek-V3 Technical Report",
+    "lens": "industrial_lab",
+    "url": "https://arxiv.org/abs/2412.19437",
+    "raw_sha256": "870dc015b88218eed9694cd002675eb84077d1a18d965b2ca1973511355c6289",
+    "extracted_path": "raw-material/frontier-sources/arxiv-2412-19437-deepseek-v3.txt",
+    "extracted_sha256": "a070a360aaa69214b44747a02d7709dd0ed65e15e08d1a1b53cf24c30e60d87a",
+    "bytes": 73356,
+    "status": "fetched",
+    "fetched_at": "2026-12-01T21:28:21+00:00"
+  },
+  {
+    "slug": "arxiv-2510-20111-asynchzp",
+    "title": "AsyncHZP: Hierarchical ZeRO Parallelism with Asynchronous Scheduling",
+    "lens": "academia",
+    "url": "https://arxiv.org/abs/2510.20111",
+    "raw_sha256": "64c7721ebba5b155aa2dc92a0e98d3abffaabe0924760c135a1c0564a8ef41a3",
+    "extracted_path": "raw-material/frontier-sources/arxiv-2510-20111-asynchzp.txt",
+    "extracted_sha256": "42a0af4c9260d73ce78992481fc47d39dd34c7750e6d7508c79c3ef44bef06bf",
+    "bytes": 42179,
+    "status": "fetched",
+    "fetched_at": "2026-12-01T21:28:21+00:00"
+  }
+]

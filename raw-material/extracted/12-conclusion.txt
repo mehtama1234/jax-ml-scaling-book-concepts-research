@@ -1,0 +1,79 @@
+# Part 11. Conclusions
+# Source URL: https://jax-ml.github.io/scaling-book/conclusion
+# Raw-HTML-SHA256: 814fca701690245ffbb72af196c5e8c791c6da11aeda7d2119884d974abdac6e
+
+Conclusions and Further Reading | How To Scale Your Model                                              How To Scale Your Model   Toggle navigation
+Previous Part
+Next Part
+Sections   Part 0. Introduction Part 1. Intro to Rooflines Part 2. All About TPUs Part 3. Sharded Matmuls Part 4. Transformers Part 5. Training Part 6. Training LLaMA Part 7. Inference Part 8. Serving LLaMA Part 9. Profiling Part 10. All About JAX Part 11. Conclusions Part 12. GPUs
+Conclusions and Further Reading
+Part 11 of How To Scale Your Model (Part 10: JAX | Part 12: GPUs)
+Thank you for reading! Here we'll include a few more references for further study.
+Authors
+Affiliation
+Jacob Austin
+Google DeepMind
+Sholto Douglas
+Roy Frostig
+Anselm Levskaya
+Charlie Chen
+Sharad Vikram
+Federico Lebron
+Peter Choy
+Vinay Ramasesh
+Albert Webson
+Reiner Pope*
+Published
+Feb. 4, 2025
+Contents
+Acknowledgments
+Further Reading
+Feedback
+Thank you for reading the whole thing and congratulations on making it all the way to the end. Before we conclude, a few acknowledgments:
+Acknowledgments
+This document represents a significant collective investment from many people at Google DeepMind, who we’d like to briefly acknowledge!
+James Bradbury, Reiner Pope, Noam Shazeer, and Blake Hechtman originally derived many of the ideas in this manuscript, and were early to understand the systems view of the Transformer.
+Sholto Douglas wrote the first version of this doc and is responsible for kicking off the project. He is more than anyone responsible for the overall narrative of this doc.
+Jacob Austin led the work of transforming this first version from rough notes into a more polished and comprehensive artifact. He did much of the work of editing, formatting, and releasing this document, and coordinated contributions from other authors.
+Most of the figures and animations were made by Anselm Levskaya and Charlie Chen.
+Charlie Chen wrote the inference section and drew many of the inference figures.
+Roy Frostig helped with publication, editing, and many other steps of the journey.
+We’d also like to thank many others who gave critical feedback throughout the process, in particular Zak Stone, Nikhil Sethi, Caitlin Stanton, Alek Dimitriev, Sridhar Lakshmanamurthy, Albert Magyar, Diwakar Gupta, Jeff Dean, Corry Wang, Matt Johnson, Peter Hawkins, and many others. Thanks to Ruiqi Gao for help with the HTML formatting.
+Thank you all!
+Before you go, you might also enjoy reading the new Part 12 on NVIDIA GPUs!
+Further Reading
+There is a bunch of related writing, including the following:
+TPU Deep Dive: a wonderful in-depth look at the TPU architecture in the spirit of this book.
+Domain specific architectures for AI inference: a hardware and model deep dive in the spirit of this book.
+A Domain-Specific Supercomputer for Training Deep Neural Networks: one of the OG TPU papers, this has a lot of great details about the Google TPU program not covered here.
+Making Deep Learning Go Brrrr From First Principles: a more GPU and PyTorch-focused tutorial on LLM rooflines and performance engineering.
+Writing TPU Kernels with Pallas: increasingly, TPU programming involves writing custom kernels in Pallas. This series discusses how to write kernels and many lower level TPU details that aren’t mentioned here.
+How to Optimize a CUDA Matmul Kernel for cuBLAS-like Performance: a Worklog: while GPU and CUDA specific, this is an excellent blog post showing how to optimize a matmul kernel in CUDA. This might be a good deep dive into how TPUs and GPUs are different.
+Distributed arrays and automatic parallelization: this is a really nice guide to parallelism APIs in JAX and is a good way to learn how to actually implement some of the ideas we’ve discussed here.
+Rafi Witten’s High Performance LLMs 2024 Class: our former colleague Rafi gave a great course on TPU performance engineering and the slides are all on GitHub. This covers a bunch of things in more depth than we do here.
+[2211.05102] Efficiently Scaling Transformer Inference: a detailed paper on the mathematics of Transformer inference. This is the inspiration for a lot of this document.
+Huggingface Ultra-Scale Playbook: something of a GPU analog to this book, this talks more at depth about how PyTorch implements parallelism techniques and memory-saving techniques during training.
+Transformer Inference Arithmetic: a blog with many of the same ideas as this book and some excellent illustrations.
+Stanford CS336 Slides and Videos: a fantastic Stanford course covering many details of LLM training and serving, with some useful exercises. Assignments 1 and 2 are particularly relevant.
+Stas Bekman’s ML Engineering Handbook: a highly practical guide to ML infrastructure, covering topics not addressed in this book like how to negotiate with cloud providers, cluster management, and empirical measurements of GPU throughput.
+ezyang’s blog: a PyTorch lead’s blog on all things sharding + PyTorch, including a guide to PyTorch internals and a writeup of sharded matrix multiplication. Lots of other good things here.
+The Anatomy of Collective Communication: a nice walkthrough of GPU and TPU collectives in the spirit of this book. Has a better writeup of N-D and GPU collectives than this book.
+There remains a lot of room for comprehensive writing in this area, so we hope this manuscript encourages more of it! We also believe that this is a fruitful area to study and research. In many cases, it can be done even without having many hardware accelerators on hand.
+Feedback
+Please leave comments or questions so that we can improve this further. You can reach our corresponding author, Jacob Austin, at jacobaustin123 [at] gmail [dot] com, or suggest edits by posting issues, pull requests, or discussions on GitHub.
+Miscellaneous
+*Work done at Google DeepMind, now at MatX.
+Citation
+For attribution in academic contexts, please cite this work as:
+Austin et al., "How to Scale Your Model", Google DeepMind, online, 2025.
+or as a BibTeX entry:
+@article{scaling-book,
+title = {How to Scale Your Model},
+author = {Austin, Jacob and Douglas, Sholto and Frostig, Roy and Levskaya, Anselm and Chen, Charlie and Vikram, Sharad
+and Lebron, Federico and Choy, Peter and Ramasesh, Vinay and Webson, Albert and Pope, Reiner},
+publisher = {Google DeepMind},
+howpublished = {Online},
+note = {Retrieved from https://jax-ml.github.io/scaling-book/},
+year = {2025}
+}
+© Copyright 2026 . Powered by Jekyll with al-folio theme. Hosted by GitHub Pages.
