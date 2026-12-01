@@ -1,0 +1,102 @@
+{
+  "contract": "first_principles_mml_packet.v1",
+  "id": "domain_synthesis:gpu-kernels-warps-fusion-and-nccl-overlap",
+  "kind": "domain_synthesis",
+  "domain_id": "jax-ml-scaling-book-concepts-research",
+  "title": "Why does bundling tiny math steps and batching network messages unlock half a GPU's speed?",
+  "question_and_purpose": "Why does running clean modular PyTorch lines one by one waste huge GPU time on memory trips and network launches unless you fuse ops and bucket transfers?",
+  "prior_understanding": "unknown",
+  "everyday_words": [
+    "roundtrip",
+    "bundle",
+    "parcel",
+    "overlap",
+    "lane"
+  ],
+  "layer_1_plain_answer": "Running small math steps separately forces every step to make a full roundtrip to slow main memory, while sending each tiny gradient over the network pays a launch tax every time. Bundling small math steps into one fast on-chip pass and packing gradients into larger parcels lets network transfers overlap with math on a separate lane. This only stops helping once a single huge matrix multiply already dominates.",
+  "why_ladder": {
+    "what_changed": "GPU kernel fusion (`torch.compile`/Triton/CuTe-DSL) merges elementwise chains into single SRAM passes, while NCCL gradient bucketing fires asynchronous collectives on a dedicated CUDA stream during backward.",
+    "why_it_helps": "Fusion removes repeated HBM reads and writes between consecutive elementwise operations, and bucketing amortizes per-call NCCL launch latency while overlapping network transfers with earlier layers' backward matrix multiplications.",
+    "why_that_matters": "It eliminates both un-fused HBM bandwidth waste and serialized collective wait, moving real GPU step time from sum(T_ops + T_comms) down toward max(T_math, T_comms).",
+    "fundamental_limit": "waiting_or_movement",
+    "simple_picture": "A carpenter who walks back to the hardware store after hammering every single nail and mails every invoice in a separate envelope, fixed by keeping a tool belt on the workbench and shipping batched parcels while building the next wall.",
+    "disproof_test": "Simulate a 24-layer backward pass with 4 unfused elementwise ops/layer and per-tensor NCCL launches versus fused single-pass ops plus bucketed async NCCL overlap; if fusion and async bucketing did not cut exposed memory and collective stalls sharply, this explanation would be falsified."
+  },
+  "familiar_situation": {
+    "example": "A warehouse picker who walks back to the loading dock with one box per item instead of loading a rolling cart (fusion) and scheduling the delivery truck while packing the next pallet (async overlap).",
+    "what_analogy_does_not_preserve": "On a GPU, hardware warps also hide local memory latency by instantaneously context-switching across thousands of resident threads with zero OS scheduling overhead."
+  },
+  "concepts": [
+    {
+      "word": "roundtrip",
+      "meaning": "Reading a full tensor from slow HBM and writing it back for a single trivial operation."
+    },
+    {
+      "word": "bundle",
+      "meaning": "Fusing consecutive elementwise ops into one kernel so intermediate values stay in fast on-chip SRAM/registers."
+    },
+    {
+      "word": "parcel",
+      "meaning": "An NCCL gradient bucket grouping many small tensors into one large, low-overhead collective."
+    },
+    {
+      "word": "overlap",
+      "meaning": "Running network gradient reductions concurrently with earlier layers' backward math."
+    },
+    {
+      "word": "lane",
+      "meaning": "A separate CUDA communication stream allowing async collectives alongside compute streams."
+    }
+  ],
+  "relationships": [
+    "Unfused elementwise ops multiply HBM roundtrips linearly with the number of modular lines.",
+    "Bundling ops in SRAM cuts HBM traffic to one read and one write regardless of chain length.",
+    "Packing gradients into larger parcels on an async lane hides NCCL latency behind ongoing backward math."
+  ],
+  "mechanism": [
+    "Compile elementwise chains (LayerNorm, RoPE, SwiGLU, residual adds) with `torch.compile` or Triton so intermediates stay in SRAM.",
+    "Group backward parameter gradients into 25-100 MB contiguous NCCL buckets to amortize kernel launch overhead.",
+    "Trigger asynchronous AllReduce/ReduceScatter on a dedicated CUDA stream as soon as each bucket fills during backward.",
+    "Maintain high warp occupancy and async TMA/MMA pipelining (as in FlashAttention-4, arXiv:2603.05451) to keep Tensor Cores fed."
+  ],
+  "boundary": "If NCCL buckets are made too large (e.g., the entire model in one bucket), no collective can start until backward completely finishes, destroying overlap.",
+  "precise_terms": [
+    {
+      "term": "Operator Fusion (`torch.compile` / Triton)",
+      "plain_anchor": "bundling consecutive small ops into one on-chip SRAM pass to eliminate HBM roundtrips"
+    },
+    {
+      "term": "NCCL Gradient Bucketing",
+      "plain_anchor": "packing small layer gradients into medium-sized parcels to cut per-call launch overhead"
+    },
+    {
+      "term": "Multi-Stream Async Overlap",
+      "plain_anchor": "running network collectives on a separate CUDA lane concurrently with backward math"
+    },
+    {
+      "term": "GPU Warp Occupancy",
+      "plain_anchor": "keeping enough 32-thread groups active so Tensor Cores stay busy while waiting on memory"
+    }
+  ],
+  "evidence": {
+    "source": "research/deep-surveys/gpu-kernels-warps-fusion-and-nccl-overlap.md",
+    "inspection_scope": "complete_source_read",
+    "what_proof_does_not_establish": "Fusion and NCCL overlap recover software-induced stalls, but cannot beat the hardware roofline once collectives exceed backward compute time on slow networks.",
+    "source_sha256": "4d271c55c8ed9e64702b3a71878327e7216c6bb03bcfe865aa084862b35743fb"
+  },
+  "challenge": "Why not make one giant bucket for the whole model to minimize NCCL launches? Because the first layer's gradient would have to wait for the entire backward pass to finish, turning overlapped communication back into a fully exposed serial stall.",
+  "transfer": {
+    "scenario": "A bakery frosts 200 cupcakes by walking each cupcake individually to the fridge, then waits until all 200 are frosted before calling a single delivery van.",
+    "question": "Which two optimizations mirror kernel fusion and bucketed async overlap, and why shouldn't the delivery van wait for all 200?"
+  },
+  "rubric": {
+    "strong": "Maps carrying trays of cupcakes (fusion) to cutting HBM roundtrips, and dispatching medium boxes on vans while frosting continues (bucketed overlap) to hiding transfer time behind ongoing work.",
+    "partial": "Suggests using bigger trays without addressing the serialized end-of-batch delivery wait.",
+    "misconception": "Claims waiting for all 200 cupcakes before shipping is always fastest because it uses only one van."
+  },
+  "revision_data": {
+    "version": 1,
+    "review_status": "draft_awaiting_meaning_review",
+    "claims_allowed": false
+  }
+}

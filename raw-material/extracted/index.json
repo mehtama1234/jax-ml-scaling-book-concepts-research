@@ -154,5 +154,17 @@
     "bytes": 141447,
     "lines": 385,
     "fetched_at": "2026-12-01T21:27:54+00:00"
+  },
+  {
+    "order": 14,
+    "slug": "hf-ultrascale-playbook",
+    "title": "The Ultra-Scale Playbook: Training LLMs on GPU Clusters (Hugging Face)",
+    "url": "https://huggingface.co/spaces/nanotron/ultrascale-playbook/raw/main/ultra_blog.md",
+    "raw_sha256": "2587f13e48fbb55a0dc66e841a1166dbbe6fb494ba18ad793a33d5c77d648d5d",
+    "extracted_path": "raw-material/extracted/14-hf-ultrascale-playbook.md",
+    "extracted_sha256": "2587f13e48fbb55a0dc66e841a1166dbbe6fb494ba18ad793a33d5c77d648d5d",
+    "bytes": 209083,
+    "lines": 3927,
+    "fetched_at": "2026-12-01T21:53:34+00:00"
   }
 ]

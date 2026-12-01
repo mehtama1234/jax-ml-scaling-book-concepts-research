@@ -1,0 +1,102 @@
+{
+  "contract": "first_principles_mml_packet.v1",
+  "id": "domain_synthesis:gpu-context-parallelism-and-ring-attention",
+  "kind": "domain_synthesis",
+  "domain_id": "jax-ml-scaling-book-concepts-research",
+  "title": "Why does cutting a long document into straight pieces leave early chips idle while late chips drown in work?",
+  "question_and_purpose": "Why does splitting a long causal sequence evenly by token count across GPUs make the last GPU do seven times more math than the first GPU?",
+  "prior_understanding": "unknown",
+  "everyday_words": [
+    "triangle",
+    "straight",
+    "pair",
+    "ring",
+    "idle"
+  ],
+  "layer_1_plain_answer": "In causal reading, each word only looks back at earlier words, so the real math forms a triangle that is tiny at the start and huge at the end. Cutting a document into straight pieces hands the first chip a tiny tip and the last chip the heavy base, leaving early chips idle. Pairing early and late pieces symmetrically around a ring gives every chip equal work, unless masking is non-causal.",
+  "why_ladder": {
+    "what_changed": "Zig-Zag Ring Attention pairs early and late sequence chunks symmetrically on every GPU (e.g., [0,7], [1,6], [2,5], [3,4]) while rotating KV blocks asynchronously around a ring.",
+    "why_it_helps": "Because causal attention work grows linearly with token position (forming a lower triangle), symmetric pairing makes the sum of past context lengths identical on every GPU, eliminating causal straggler wait while overlapping KV ring transfers with local FlashAttention.",
+    "why_that_matters": "It removes up to ~2x-7x per-GPU causal load imbalance in long-context training, unlocking scalable million-token Context Parallelism.",
+    "fundamental_limit": "waiting_or_movement",
+    "simple_picture": "Four movers carrying a ramp-shaped stack of bricks: cutting the ramp into four straight slices leaves the first mover carrying 10 bricks and the last carrying 70, whereas pairing each small slice with a matching large slice gives everyone 40 bricks.",
+    "disproof_test": "Count exact causal attention pairs per GPU across 4 GPUs on a 4,096-token sequence under contiguous straight sharding versus Zig-Zag symmetric pairing; if Zig-Zag did not equalize per-GPU causal FLOPs and slash worst-GPU step time sharply, this explanation would be falsified."
+  },
+  "familiar_situation": {
+    "example": "Assigning tournament referees to progressive knockout rounds: giving one referee only the tiny opening matches and another only the massive finals creates huge uneven workloads unless early and late matches are paired symmetrically.",
+    "what_analogy_does_not_preserve": "Referees do not swap notebooks mid-match, whereas Ring Attention GPUs continuously pass KV-cache blocks around a ring asynchronously while computing attention on the current block."
+  },
+  "concepts": [
+    {
+      "word": "triangle",
+      "meaning": "The lower-triangular pattern of causal attention where later tokens attend to far more past tokens."
+    },
+    {
+      "word": "straight",
+      "meaning": "Contiguous sequence splitting that gives GPU 0 the start and the last GPU the end."
+    },
+    {
+      "word": "pair",
+      "meaning": "Zig-Zag chunk assignment matching one early chunk with one late chunk on each GPU."
+    },
+    {
+      "word": "ring",
+      "meaning": "Circular neighbor-to-neighbor KV transfer overlapping network sends with local attention math."
+    },
+    {
+      "word": "idle",
+      "meaning": "Wasted GPU time spent waiting at the barrier after finishing a tiny early-sequence slice."
+    }
+  ],
+  "relationships": [
+    "Causal masking turns attention compute into a triangle concentrated at the end of the sequence.",
+    "Straight contiguous splitting leaves early GPUs idle while the final GPU finishes the heavy base.",
+    "Symmetric chunk pairing around a ring equalizes every GPU's causal work and hides KV transfers."
+  ],
+  "mechanism": [
+    "Divide the sequence of length L into 2 * N_CP chunks instead of N_CP contiguous blocks.",
+    "Assign GPU i the symmetric pair (chunk i, chunk 2*N_CP - 1 - i) so every GPU's causal pairs sum identically.",
+    "Keep local Queries Q_i resident and circulate K/V blocks around the ring asynchronously.",
+    "Combine with Flexible Context Parallelism (arXiv:2602.21788) when micro-batches contain mixed document lengths."
+  ],
+  "boundary": "For bidirectional (non-causal) encoder attention where every token attends to all tokens, straight contiguous sharding is already perfectly balanced and Zig-Zag pairing is unnecessary.",
+  "precise_terms": [
+    {
+      "term": "Context Parallelism (CP)",
+      "plain_anchor": "sharding the sequence-length axis across GPUs so long documents fit in HBM"
+    },
+    {
+      "term": "Ring Attention",
+      "plain_anchor": "rotating KV blocks around a ring of GPUs asynchronously while computing blockwise attention"
+    },
+    {
+      "term": "Zig-Zag (Striped) Causal Load Balancing",
+      "plain_anchor": "pairing early and late chunks on each GPU so every chip computes an identical slice of the triangle"
+    },
+    {
+      "term": "Flexible Context Parallelism (FCP)",
+      "plain_anchor": "dynamically adapting ring group sizes per micro-batch for uneven document lengths"
+    }
+  ],
+  "evidence": {
+    "source": "research/deep-surveys/gpu-context-parallelism-and-ring-attention.md",
+    "inspection_scope": "complete_source_read",
+    "what_proof_does_not_establish": "Zig-Zag pairing balances causal attention within a single sequence, but cannot alone fix imbalance across different-length documents packed into the same batch without dynamic scheduling.",
+    "source_sha256": "bb9429c65f12be5d4b1bf7e2ab793830a902fec371d2ae1797971fcb7413d614"
+  },
+  "challenge": "Doesn't Zig-Zag Ring Attention require sending extra KV blocks around the ring? No—every GPU still rotates the exact same total KV bytes around the ring; only the static assignment of sequence chunks to GPUs changes.",
+  "transfer": {
+    "scenario": "Four students split proofreading a cumulative textbook where chapter k cross-checks every prior chapter 1..k; giving Student 1 chapters 1-2 and Student 4 chapters 7-8 makes Student 4 finish four times later.",
+    "question": "How should the 8 chapters be paired across the 4 students so everyone finishes together?"
+  },
+  "rubric": {
+    "strong": "Pairs chapters symmetrically — (1,8), (2,7), (3,6), (4,5) — noting each pair sums to 9 so cumulative cross-checking work is identical across all 4 students.",
+    "partial": "Suggests giving Student 4 fewer chapters without noticing the exact symmetric pairing rule.",
+    "misconception": "Claims 2 chapters per student is already balanced because chapter count is equal."
+  },
+  "revision_data": {
+    "version": 1,
+    "review_status": "draft_awaiting_meaning_review",
+    "claims_allowed": false
+  }
+}

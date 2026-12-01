@@ -3,7 +3,8 @@
   "source_type": "course",
   "drive_subfolder": "jax-ml-scaling-book-concepts-research",
   "watch_urls": [
-    "https://jax-ml.github.io/scaling-book/"
+    "https://jax-ml.github.io/scaling-book/",
+    "https://huggingface.co/spaces/nanotron/ultrascale-playbook"
   ],
   "include_roots": [
     "analysis",

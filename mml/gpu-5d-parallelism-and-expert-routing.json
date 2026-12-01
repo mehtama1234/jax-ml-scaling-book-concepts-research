@@ -1,0 +1,102 @@
+{
+  "contract": "first_principles_mml_packet.v1",
+  "id": "domain_synthesis:gpu-5d-parallelism-and-expert-routing",
+  "kind": "domain_synthesis",
+  "domain_id": "jax-ml-scaling-book-concepts-research",
+  "title": "Why does one popular specialist slow down an entire cluster of sparse models?",
+  "question_and_purpose": "Why does routing too many tokens to one popular expert stall every other GPU in a synchronous sparse model step?",
+  "prior_understanding": "unknown",
+  "everyday_words": [
+    "specialist",
+    "crowd",
+    "mailroom",
+    "wait",
+    "balance"
+  ],
+  "layer_1_plain_answer": "In a sparse model, each GPU hosts a different specialist and a fast mailroom ships every token to its chosen specialist. If a sudden crowd floods one popular specialist, every other GPU finishes early and must wait at the finish line. Keeping routing in balance prevents stalls, unless the crowd fits inside a single fast node.",
+  "why_ladder": {
+    "what_changed": "5D parallelism adds Expert Parallelism (EP) via AllToAll dispatch/combine collectives paired with load-balancing penalties or auxiliary-loss-free bias routing (DeepSeek-V3).",
+    "why_it_helps": "Keeping whole experts intact on separate GPUs preserves wide Tensor Core matmuls while AllToAll routes only active tokens across fast intra-node NVLink lanes, and explicit load balancing prevents one overloaded GPU from dictating the entire synchronous step time.",
+    "why_that_matters": "It removes the MoE straggler and AllToAll dispatch bottleneck that otherwise erases the theoretical FLOP savings of sparse models.",
+    "fundamental_limit": "waiting_or_movement",
+    "simple_picture": "Eight checkout lanes at a supermarket where everyone lines up behind one friendly cashier while seven cashiers stand empty, delaying the whole tour bus waiting outside until a manager balances the lines.",
+    "disproof_test": "Simulate an 8-GPU Expert Parallel layer routing 8,192 tokens under balanced load (1,024/GPU) versus skewed load (one hot expert receiving 3,584 tokens); if synchronous step time tracked average tokens per GPU rather than the hottest GPU plus AllToAll transfer time, this explanation would be falsified."
+  },
+  "familiar_situation": {
+    "example": "A hospital triage desk that routes 60% of patients to one clinic room while seven other rooms sit idle, forcing the whole ambulance crew to wait for the single overloaded room.",
+    "what_analogy_does_not_preserve": "Unlike fixed human clinics, MoE routers are learned neural layers whose routing bias can be nudged every step without changing token semantics or dropping active experts."
+  },
+  "concepts": [
+    {
+      "word": "specialist",
+      "meaning": "An individual Mixture-of-Experts sub-network hosted on a specific GPU."
+    },
+    {
+      "word": "crowd",
+      "meaning": "An unbalanced surge of tokens routed to one popular expert."
+    },
+    {
+      "word": "mailroom",
+      "meaning": "The AllToAll collective that dispatches tokens to expert GPUs and returns results."
+    },
+    {
+      "word": "wait",
+      "meaning": "Synchronous barrier idle time spent waiting for the slowest, most overloaded GPU."
+    },
+    {
+      "word": "balance",
+      "meaning": "Auxiliary loss or bias-adjustment steering roughly equal token counts to every expert."
+    }
+  ],
+  "relationships": [
+    "Expert Parallelism relies on an AllToAll mailroom to ship each token to its chosen specialist.",
+    "An unbalanced crowd on one specialist makes every other GPU wait at the synchronous barrier.",
+    "Active load balance restores near-uniform work per GPU so sparse FLOP savings turn into wall-clock speed."
+  ],
+  "mechanism": [
+    "Assign distinct subsets of experts to GPUs inside fast NVLink/NVSwitch domains (EP).",
+    "Use a learned router with auxiliary-loss-free bias balancing to assign top-k experts evenly.",
+    "Run AllToAll dispatch to send tokens to expert GPUs, execute dense expert GEMMs, and run AllToAll combine.",
+    "Map remaining DP, PP, and CP axes onto inter-node InfiniBand links according to 5D parallelism rules."
+  ],
+  "boundary": "If an MoE model has very few total experts or runs on a single node with abundant HBM, replicating experts avoids AllToAll traffic altogether.",
+  "precise_terms": [
+    {
+      "term": "Expert Parallelism (EP) & AllToAll",
+      "plain_anchor": "placing specialists on separate GPUs and using a mailroom collective to route tokens"
+    },
+    {
+      "term": "5D Parallelism (DP + TP + PP + CP + EP)",
+      "plain_anchor": "combining five splitting axes aligned to GPU NVLink and InfiniBand link speeds"
+    },
+    {
+      "term": "Auxiliary-Loss-Free Load Balancing",
+      "plain_anchor": "adjusting router biases to keep specialist crowds balanced without hurting language loss"
+    },
+    {
+      "term": "Straggler Barrier Latency",
+      "plain_anchor": "total step wait dictated by the single most overloaded GPU"
+    }
+  ],
+  "evidence": {
+    "source": "research/deep-surveys/gpu-5d-parallelism-and-expert-routing.md",
+    "inspection_scope": "complete_source_read",
+    "what_proof_does_not_establish": "Balanced routing eliminates straggler wait, but AllToAll latency still grows if EP is stretched across slow inter-node networks without dual-stream overlap.",
+    "source_sha256": "a079eab4a6c8b7762a6355eb161a070535fd03f077ff99880bf10cd012572070"
+  },
+  "challenge": "Can't you just cap each expert's capacity and drop overflow tokens? Dropping tokens eliminates straggler waits, yet it silently degrades model quality on rare topics; bias-based load balancing keeps all tokens while evening out load.",
+  "transfer": {
+    "scenario": "A cloud microservice shards customer accounts by first letter of last name across 26 servers, causing the 'S' and 'M' servers to run 4x slower while 'Q' and 'X' sit empty.",
+    "question": "Why does average CPU utilization look low while user latency spikes, and what sharding fix restores balance?"
+  },
+  "rubric": {
+    "strong": "Identifies skewed routing stragglers dictating tail latency despite low average load, and prescribes uniform hash-based or dynamically rebalanced routing across shards.",
+    "partial": "Notes 'S' and 'M' are overloaded without connecting straggler wait to synchronous/tail latency.",
+    "misconception": "Claims upgrading all 26 servers equally fixes load skew without changing routing."
+  },
+  "revision_data": {
+    "version": 1,
+    "review_status": "draft_awaiting_meaning_review",
+    "claims_allowed": false
+  }
+}

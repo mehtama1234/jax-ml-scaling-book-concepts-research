@@ -1,0 +1,102 @@
+{
+  "contract": "first_principles_mml_packet.v1",
+  "id": "domain_synthesis:gpu-fp8-mixed-precision-and-dynamic-range",
+  "kind": "domain_synthesis",
+  "domain_id": "jax-ml-scaling-book-concepts-research",
+  "title": "Why does one huge outlier wipe out normal numbers in eight-bit training unless you scale small tiles separately?",
+  "question_and_purpose": "Why does a single giant activation spike turn ordinary neural weights into zeros under 8-bit math unless each small tile gets its own scale?",
+  "prior_understanding": "unknown",
+  "everyday_words": [
+    "ruler",
+    "spike",
+    "zero",
+    "tile",
+    "budget"
+  ],
+  "layer_1_plain_answer": "An eight-bit number format only has a tiny budget of 256 tick marks on its ruler. When one giant spike stretches the ruler for an entire tensor, ordinary small numbers shrink below the smallest tick mark and vanish to zero. Giving each small tile its own separate ruler isolates the spike, unless numbers are already tightly clustered.",
+  "why_ladder": {
+    "what_changed": "Fine-grained FP8 mixed-precision training pairs E4M3 (forward) and E5M2 (gradients) with per-tile/block dynamic scaling (e.g., 1x128 activation tiles and 128x128 weight blocks) and FP32 accumulation.",
+    "why_it_helps": "Localizing each scaling factor to a small block prevents a single 100x outlier channel from stretching the dynamic range of the entire tensor, keeping normal activations inside representable FP8 mantissa ticks while still delivering 2x Tensor Core throughput and 2x bandwidth savings.",
+    "why_that_matters": "It overcomes the narrow 8-bit numeric boundary that causes naive per-tensor FP8 runs to underflow and diverge mid-training (validated over 14.8T tokens in DeepSeek-V3, arXiv:2412.19437).",
+    "fundamental_limit": "boundary_constraint",
+    "simple_picture": "Weighing a feather and a truck on the same bathroom scale: the truck forces the dial into tons so the feather reads zero, fixed by giving each small neighborhood of items its own right-sized scale.",
+    "disproof_test": "Quantize a Transformer activation vector with 99% unit-normal values and 1% 100x outlier channels into simulated E4M3 FP8 using per-tensor scaling versus block-size-32 scaling; if block-wise scaling did not cut normal-entry MSE by >10x relative to per-tensor scaling, this explanation would be falsified."
+  },
+  "familiar_situation": {
+    "example": "Taking a group photo where one person holds a blinding floodlight; automatic exposure dims the whole frame so everyone else turns pitch black, whereas local HDR tone-mapping exposes each region separately.",
+    "what_analogy_does_not_preserve": "Camera HDR only renders pixels for viewing, whereas FP8 block scaling must store exact per-block floating-point scale multipliers and fuse them back during FP32 matrix-multiply accumulation."
+  },
+  "concepts": [
+    {
+      "word": "ruler",
+      "meaning": "The floating-point scaling factor mapping real tensor numbers onto 8-bit grid points."
+    },
+    {
+      "word": "spike",
+      "meaning": "An isolated activation outlier channel 50x-100x larger than typical entries."
+    },
+    {
+      "word": "zero",
+      "meaning": "Underflow where normal values fall below the smallest representable FP8 step."
+    },
+    {
+      "word": "tile",
+      "meaning": "A small contiguous block (e.g., 1x128 or 128x128) given its own local scaling factor."
+    },
+    {
+      "word": "budget",
+      "meaning": "The hard 8-bit limit of only 256 distinct representable values."
+    }
+  ],
+  "relationships": [
+    "A tight 8-bit budget forces a harsh trade-off between widest range and finest step size.",
+    "One giant spike under a global ruler crushes normal values to zero.",
+    "Per-tile rulers confine the spike to one small block while preserving crisp precision everywhere else."
+  ],
+  "mechanism": [
+    "Use E4M3 (more precision) for forward weights/activations and E5M2 (wider range) for backward gradients.",
+    "Partition tensors into fine-grained tiles (e.g., 1x128 activations, 128x128 weights) and compute local block max scales.",
+    "Multiply FP8 tiles on Hopper/Blackwell Tensor Cores while accumulating partial sums in high-precision FP32.",
+    "Keep sensitive layers (RMSNorm, softmax, master weights, optimizer states) in BF16/FP32."
+  ],
+  "boundary": "If tile size is shrunk all the way down to 1-4 elements, storing per-tile FP32 scales eats back the memory and bandwidth savings of FP8.",
+  "precise_terms": [
+    {
+      "term": "FP8 E4M3 vs. E5M2",
+      "plain_anchor": "two 8-bit budgets trading finer tick marks (forward) against wider range (gradients)"
+    },
+    {
+      "term": "Per-Tile / Block-Wise Dynamic Scaling",
+      "plain_anchor": "giving each small tile its own scaling ruler so one spike cannot zero out the whole tensor"
+    },
+    {
+      "term": "FP32 Tensor Core Accumulation",
+      "plain_anchor": "adding up low-precision products inside a high-precision running sum to prevent drift"
+    },
+    {
+      "term": "Activation Outlier Crest Factor",
+      "plain_anchor": "how many times taller the biggest spike is than typical values in the same block"
+    }
+  ],
+  "evidence": {
+    "source": "research/deep-surveys/gpu-fp8-mixed-precision-and-dynamic-range.md",
+    "inspection_scope": "complete_source_read",
+    "what_proof_does_not_establish": "FP8 block scaling stabilizes forward/backward GEMMs, but does not eliminate the need for FP32 master weights and optimizer moments in standard AdamW.",
+    "source_sha256": "7dc22a6053fdc6e77e153f8b516ed26ffc48e9124d59787143c88e9b361df4e4"
+  },
+  "challenge": "Why not just clip outliers instead of adding per-block scales? Hard clipping destroys the exact large-magnitude features that Transformer attention and residual streams rely on, degrading validation loss.",
+  "transfer": {
+    "scenario": "An audio recorder stores a quiet whispering interview plus one loud door slam using a single 8-bit volume gain for the whole hour, making the whispers vanish into silence.",
+    "question": "Why did the whispers disappear, and what per-segment recording change preserves both without switching to 32-bit audio?"
+  },
+  "rubric": {
+    "strong": "Identifies the door slam stretching the global 8-bit dynamic range so whispers underflow to zero, and prescribes short-window local gain scaling (block-wise scaling).",
+    "partial": "Suggests turning up the gain globally, which clips the door slam instead of isolating it.",
+    "misconception": "Claims 8-bit formats cannot record quiet sounds under any scaling scheme."
+  },
+  "revision_data": {
+    "version": 1,
+    "review_status": "draft_awaiting_meaning_review",
+    "claims_allowed": false
+  }
+}

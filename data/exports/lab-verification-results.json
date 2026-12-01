@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-01T21:35:55+00:00",
-  "lab_count": 8,
+  "generated_at": "2026-12-01T21:57:11+00:00",
+  "lab_count": 12,
   "labs": [
     {
       "lab_id": "lab01_roofline_knee",
@@ -117,6 +117,62 @@
         "plan_b_vs_base_speedup_x": 1.61
       },
       "takeaway": "Plan A (5x faster 5 ms norm kernel + unnecessary remat) inflates HFU to 59.2% while dropping true MFU from 50.0% to 44.4%; attacking the 35 ms exposed collective and 10 ms input stall (Plan B) cuts step time to 62.0 ms (80.6% MFU)."
+    },
+    {
+      "lab_id": "lab09_gpu_5d_expert_routing",
+      "topic": "5D Parallelism on GPU Clusters: Combining DP, TP, PP, CP & MoE Expert Parallelism",
+      "fundamental_limit": "waiting_or_movement",
+      "metrics": {
+        "balanced_tokens_per_gpu": 1024,
+        "skewed_hot_gpu_tokens": 3584,
+        "balanced_step_us": 640.8,
+        "skewed_step_us": 1792.8,
+        "straggler_slowdown_x": 2.8,
+        "skewed_avg_gpu_util_pct": 28.6
+      },
+      "takeaway": "Routing 3.5x average load to one hot expert drops cluster compute utilization to 28.6% and slows the entire synchronous MoE step 2.80x (641 us -> 1793 us)."
+    },
+    {
+      "lab_id": "lab10_zigzag_ring_attention",
+      "topic": "GPU Context Parallelism, Zig-Zag Ring Attention & Causal Load Balancing",
+      "fundamental_limit": "waiting_or_movement",
+      "metrics": {
+        "seq_len": 4096,
+        "straight_gpu0_pairs": 524800,
+        "straight_gpu3_pairs": 3670528,
+        "straight_max_to_min_skew_x": 6.99,
+        "zigzag_max_to_min_skew_x": 1.0,
+        "worst_gpu_speedup_x": 1.75
+      },
+      "takeaway": "On a 4,096-token causal sequence across 4 GPUs, contiguous sharding makes GPU 3 do 6.99x more attention work than GPU 0; Zig-Zag pairing equalizes all 4 GPUs to exact 1.00x balance and speeds up the bottleneck GPU by 1.75x."
+    },
+    {
+      "lab_id": "lab11_fp8_block_scaling",
+      "topic": "FP8 Mixed-Precision Training, Dynamic Block Scaling & Memory-Bandwidth Relief",
+      "fundamental_limit": "boundary_constraint",
+      "metrics": {
+        "outlier_magnitude": 100.0,
+        "per_tensor_normal_mse": 0.04937,
+        "block32_normal_mse": 0.01646,
+        "mse_reduction_x": 3.0,
+        "per_tensor_underflow_zero_pct": 31.9,
+        "block32_underflow_zero_pct": 11.5
+      },
+      "takeaway": "Under 1% 100x outliers, per-tensor 8-bit scaling zeros out 31.9% of normal activations (MSE 0.0494); 32-element block scaling confines outliers to local blocks, cutting normal MSE 3.00x to 0.0165."
+    },
+    {
+      "lab_id": "lab12_gpu_fusion_nccl_overlap",
+      "topic": "Inside the GPU: Warps, SRAM Tiling, Operator Fusion & NCCL Bucketed Overlap",
+      "fundamental_limit": "waiting_or_movement",
+      "metrics": {
+        "layers": 24,
+        "naive_unfused_serial_ms": 106.8,
+        "fused_bucketed_overlap_ms": 58.35,
+        "elem_hbm_saved_ms": 25.2,
+        "exposed_comm_saved_ms": 23.25,
+        "end_to_end_speedup_x": 1.83
+      },
+      "takeaway": "Fusing 4 elementwise ops/layer into one SRAM pass saves 25.2 ms and bucketed async NCCL hides 23.3 ms of collectives, speeding up the 24-layer backward pass 1.83x (106.8 -> 58.4 ms)."
     }
   ]
 }
