@@ -1,0 +1,102 @@
+{
+  "contract": "first_principles_mml_packet.v1",
+  "id": "domain_synthesis:profiling-mfu-and-systems-diagnostics",
+  "kind": "domain_synthesis",
+  "domain_id": "jax-ml-scaling-book-concepts-research",
+  "title": "Why can a chip look busier on hardware counters while producing fewer useful words per second?",
+  "question_and_purpose": "Why does optimizing raw hardware busyness or speeding up tiny kernels often leave real training speed flat unless you measure useful work against the hardware speed limit?",
+  "prior_understanding": "unknown",
+  "everyday_words": [
+    "counter",
+    "rework",
+    "timeline",
+    "gap",
+    "bottleneck"
+  ],
+  "layer_1_plain_answer": "A raw hardware counter counts wasted rework like recomputing discarded activations and padding, so a chip can look busier while shipping fewer useful words. Reading a real execution timeline against the theoretical speed limit exposes the biggest gap—often an idle data stall or exposed network wait. Fixing the single largest bottleneck beats polishing tiny kernels, unless every big gap is already gone.",
+  "why_ladder": {
+    "what_changed": "Bottleneck-first profiling measures Model FLOPs Utilization (MFU = useful 6ND FLOPs / peak step FLOPs) against analytical roofline bounds and XProf/Nsight traces instead of raw Hardware FLOPs Utilization (HFU).",
+    "why_it_helps": "Separating useful model FLOPs (MFU) from total silicon FLOPs (HFU) exposes hidden activation-recomputation and padding overhead, while trace timelines pinpoint the largest wall-clock stall (input starvation, exposed collectives, or host syncs) under Amdahl's Law.",
+    "why_that_matters": "It closes the incentive/proxy gap where engineers optimize local microbenchmarks or HFU while leaving 30-50% end-to-end cluster waste untouched.",
+    "fundamental_limit": "incentive_or_proxy_gap",
+    "simple_picture": "A delivery driver who drives twice as many miles going in circles looks busier on the odometer (HFU) while delivering fewer packages per hour (MFU); checking the GPS timeline immediately shows the real traffic bottleneck.",
+    "disproof_test": "Compare two plans on a profiled step (50% matmul, 35% exposed collective, 10% dataloader stall, 5% norm kernel): Plan A speeds up the norm kernel 5x and adds remat raising HFU; Plan B overlaps 80% of the collective and prefetches data; if Plan A yielded higher end-to-end MFU than Plan B, this explanation would be falsified."
+  },
+  "familiar_situation": {
+    "example": "A hospital ER measuring 'doctor steps walked per shift' (HFU) instead of 'patients treated per hour' (MFU), missing that doctors walk extra miles because lab printers are broken down the hall.",
+    "what_analogy_does_not_preserve": "In ML systems, activation recomputation (remat) is sometimes intentionally worth paying—raising HFU while enabling a larger batch size that ultimately increases end-to-end MFU."
+  },
+  "concepts": [
+    {
+      "word": "counter",
+      "meaning": "Hardware FLOPs Utilization (HFU), which counts every math op including rework and padding."
+    },
+    {
+      "word": "rework",
+      "meaning": "Extra FLOPs spent recomputing checkpointed activations or processing padded dummy tokens."
+    },
+    {
+      "word": "timeline",
+      "meaning": "An XProf or Nsight profiler trace showing exact millisecond spans of compute, collectives, and idle gaps."
+    },
+    {
+      "word": "gap",
+      "meaning": "The difference between measured step time and the first-principles roofline lower bound."
+    },
+    {
+      "word": "bottleneck",
+      "meaning": "The single largest time-consuming stall limiting end-to-end step throughput."
+    }
+  ],
+  "relationships": [
+    "Raw hardware counters inflate with rework and padding, diverging from true useful throughput (MFU).",
+    "Comparing a trace timeline against the analytical roofline exposes the true gap between physics and code.",
+    "By Amdahl's Law, eliminating the single biggest bottleneck yields far more speedup than polishing minor kernels."
+  ],
+  "mechanism": [
+    "Compute the analytical lower bound T_roof = max(T_math, T_hbm, T_comms) from model FLOPs and cluster specs.",
+    "Measure real step time and compute MFU = useful_6ND_FLOPs / (step_time * peak_FLOPs), never relying on HFU alone.",
+    "Inspect an XProf/Nsight timeline to classify the gap into input starvation, exposed collectives, unfused ops, or stragglers.",
+    "Attack the largest trace bar first, then re-profile to verify MFU actually climbed."
+  ],
+  "boundary": "When MFU is already near the roofline limit (~55-65% on dense LLMs after accounting for real-world clock throttling and software overhead), further kernel tuning yields diminishing returns compared to architectural or precision changes.",
+  "precise_terms": [
+    {
+      "term": "Model FLOPs Utilization (MFU)",
+      "plain_anchor": "ratio of useful forward-backward model FLOPs (6ND) to peak cluster capacity"
+    },
+    {
+      "term": "Hardware FLOPs Utilization (HFU)",
+      "plain_anchor": "raw silicon counter that includes activation rework and padded tokens"
+    },
+    {
+      "term": "XProf / Nsight Trace Timeline",
+      "plain_anchor": "millisecond-level visual timeline exposing idle gaps, input stalls, and exposed collectives"
+    },
+    {
+      "term": "Amdahl's Law Bottleneck Budgeting",
+      "plain_anchor": "measuring how much total step time each bar owns before choosing what to optimize"
+    }
+  ],
+  "evidence": {
+    "source": "research/deep-surveys/profiling-mfu-and-systems-diagnostics.md",
+    "inspection_scope": "complete_source_read",
+    "what_proof_does_not_establish": "High MFU guarantees hardware efficiency on a chosen architecture, but does not prove the model architecture or training data mixture achieves the best downstream loss per dollar.",
+    "source_sha256": "3aaaa420d0dc8a05cfbe880bf9e394493016833f283ac8fdb47da557aa7ffe55"
+  },
+  "challenge": "Isn't higher HFU always good? Not when it comes from unnecessary full activation checkpointing or padded tokens—both keep the MXU/Tensor Cores busy doing rework while lowering useful tokens/second (MFU).",
+  "transfer": {
+    "scenario": "A web API takes 500 ms per request: 350 ms waiting on an unindexed database query, 100 ms on network serialization, and 50 ms on JSON parsing; a team spends a month making JSON parsing 10x faster.",
+    "question": "How much total latency did the month of work save, and what profiling rule was violated?"
+  },
+  "rubric": {
+    "strong": "Calculates only 45 ms saved (9% of 500 ms) via Amdahl's Law and explains that bottleneck-first profiling requires attacking the 350 ms database wait first.",
+    "partial": "Notes the database query is bigger without calculating the small Amdahl cap on JSON parsing.",
+    "misconception": "Claims a 10x speedup on any component makes the whole service much faster."
+  },
+  "revision_data": {
+    "version": 1,
+    "review_status": "draft_awaiting_meaning_review",
+    "claims_allowed": false
+  }
+}

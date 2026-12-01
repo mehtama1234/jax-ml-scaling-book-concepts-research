@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-01T21:32:43+00:00",
-  "lab_count": 4,
+  "generated_at": "2026-12-01T21:35:55+00:00",
+  "lab_count": 8,
   "labs": [
     {
       "lab_id": "lab01_roofline_knee",
@@ -61,6 +61,62 @@
         "per_chip_64way_fsdp_remat_gb": 18.17
       },
       "takeaway": "A 70B model's BF16 weights take 140 GB, yet mixed-precision AdamW multiplies static state 8.0x to 1,120 GB plus 730 GB of un-checkpointed activations; activation checkpointing cuts activations 17x, and 64-way FSDP brings per-chip HBM down to 18.2 GB."
+    },
+    {
+      "lab_id": "lab05_parallelism_4d",
+      "topic": "4D Parallel Training: Data Parallelism, FSDP, Tensor Parallelism & Pipeline Schedules",
+      "fundamental_limit": "waiting_or_movement",
+      "metrics": {
+        "pure_64way_tp_mfu_pct": 6.5,
+        "pp8_m8_bubble_pct": 46.7,
+        "pp8_m8_mfu_pct": 45.2,
+        "hybrid_tp8_fsdp8_mfu_pct": 91.8,
+        "hybrid_vs_pure_tp_speedup_x": 14.22
+      },
+      "takeaway": "On 64 chips, pure 64-way TP saturates inter-node links (6.5% MFU) and 8-stage PP with M=8 microbatches loses 46.7% to bubbles (45.2% MFU), whereas hybrid 8-way intra-node TP x 8-way FSDP reaches 91.8% MFU."
+    },
+    {
+      "lab_id": "lab06_speculative_decode_roofline",
+      "topic": "LLM Inference Physics: Prefill vs. Decode, Batch-Size Knee & Speculative/Disaggregated Serving",
+      "fundamental_limit": "waiting_or_movement",
+      "metrics": {
+        "ar_1tok_step_ms": 10.45,
+        "verify_5tok_step_ms": 10.45,
+        "speculative_step_with_draft_ms": 11.25,
+        "avg_accepted_tokens": 3.5,
+        "speculative_ms_per_token": 3.21,
+        "latency_speedup_x": 3.25
+      },
+      "takeaway": "At batch=1, verifying 5 drafted tokens takes the exact same 10.45 ms HBM read time as 1 token; accepting 3.5 tokens/step cuts per-token latency from 10.45 ms to 3.21 ms (3.25x speedup)."
+    },
+    {
+      "lab_id": "lab07_jax_async_fusion",
+      "topic": "JAX jit, Explicit Sharding (shard_map), XLA Fusion & Compute-Communication Overlap",
+      "fundamental_limit": "feedback_or_delay",
+      "metrics": {
+        "steps": 100,
+        "eager_sync_total_ms": 2720.0,
+        "jit_async_overlap_total_ms": 1417.0,
+        "eager_compute_util_pct": 44.1,
+        "jit_compute_util_pct": 84.7,
+        "end_to_end_speedup_x": 1.92
+      },
+      "takeaway": "Eliminating per-step Python host syncs, fusing 6 elementwise HBM round-trips into one XLA pass, and overlapping 80% of collectives lifts compute utilization from 44.1% to 84.7% (1.92x speedup)."
+    },
+    {
+      "lab_id": "lab08_profiling_mfu_vs_hfu",
+      "topic": "Profiling, Model FLOPs Utilization (MFU) & Bottleneck-First Performance Debugging",
+      "fundamental_limit": "incentive_or_proxy_gap",
+      "metrics": {
+        "baseline_step_ms": 100.0,
+        "baseline_mfu_pct": 50.0,
+        "plan_a_hfu_pct": 59.2,
+        "plan_a_mfu_pct": 44.4,
+        "plan_b_step_ms": 62.0,
+        "plan_b_mfu_pct": 80.6,
+        "plan_b_vs_base_speedup_x": 1.61
+      },
+      "takeaway": "Plan A (5x faster 5 ms norm kernel + unnecessary remat) inflates HFU to 59.2% while dropping true MFU from 50.0% to 44.4%; attacking the 35 ms exposed collective and 10 ms input stall (Plan B) cuts step time to 62.0 ms (80.6% MFU)."
     }
   ]
 }

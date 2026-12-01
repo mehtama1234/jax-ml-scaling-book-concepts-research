@@ -1,0 +1,102 @@
+{
+  "contract": "first_principles_mml_packet.v1",
+  "id": "domain_synthesis:llm-inference-prefill-decode-and-latency",
+  "kind": "domain_synthesis",
+  "domain_id": "jax-ml-scaling-book-concepts-research",
+  "title": "Why can a model verify five guessed words in almost the same time it takes to write one?",
+  "question_and_purpose": "Why does checking five drafted words in parallel cost nearly the same step time as generating one word during low-batch serving?",
+  "prior_understanding": "unknown",
+  "everyday_words": [
+    "guess",
+    "check",
+    "shelf",
+    "spare",
+    "burst"
+  ],
+  "layer_1_plain_answer": "Writing one word at a time drags the entire model off the memory shelf while leaving almost all math cores spare. Because hauling the model dominates step time, you can run a small burst of five guessed words through one check pass for almost free. Speculative guessing speeds up replies dramatically, unless huge user batches have already filled the spare math cores.",
+  "why_ladder": {
+    "what_changed": "Speculative decoding (e.g., EAGLE-3, arXiv:2503.01840) pairs a tiny draft head with parallel target verification, while disaggregated serving (DistServe, arXiv:2401.09670) separates compute-bound prefill from bandwidth-bound decode.",
+    "why_it_helps": "During low-batch decode, arithmetic intensity sits far below the ~240-token ridge point, so verifying K drafted tokens in one pass reuses the exact same HBM weight read with spare tensor-core cycles—cutting ms per accepted token up to 6.5x in EAGLE-3—while disaggregation stops prefill bursts from stalling decode steps.",
+    "why_that_matters": "It breaks the serial memory-bandwidth wall of autoregressive decoding without changing the target model's exact output distribution.",
+    "fundamental_limit": "waiting_or_movement",
+    "simple_picture": "A librarian who takes ten minutes to wheel a giant encyclopedia cart out of storage whether you look up one word or five words at once: guessing five likely words ahead of time and checking them all on one trip cuts five trips down to one.",
+    "disproof_test": "Compute step time and ms per accepted token for a 70B BF16 model at batch=1 comparing 1-token autoregressive decode versus 5-token parallel verification (average 3.5 accepted tokens) on 3.35 TB/s HBM; if verifying 5 tokens did not stay memory-bandwidth-bound and cut ms/token by >3x, this explanation would be falsified."
+  },
+  "familiar_situation": {
+    "example": "Driving to a hardware store twenty minutes away to buy one screw at a time versus bringing a five-item guess list and returning the one wrong screw—the drive time is identical either way.",
+    "what_analogy_does_not_preserve": "Hardware-store returns take human time, whereas speculative verification rejects mismatched tokens mathematically in the exact same forward pass and guarantees bit-for-bit identical sampling probabilities to the target model."
+  },
+  "concepts": [
+    {
+      "word": "guess",
+      "meaning": "Draft tokens proposed cheaply by a lightweight draft model or EAGLE-3 prediction head."
+    },
+    {
+      "word": "check",
+      "meaning": "One parallel forward pass of the full target model verifying all guessed tokens at once."
+    },
+    {
+      "word": "shelf",
+      "meaning": "Main HBM memory holding all model weights and KV caches read every decode step."
+    },
+    {
+      "word": "spare",
+      "meaning": "Idle matrix-multiply compute capacity available whenever batch size is below the ridge point."
+    },
+    {
+      "word": "burst",
+      "meaning": "A compute-heavy prompt prefill that stalls colocated decode steps unless disaggregated."
+    }
+  ],
+  "relationships": [
+    "Reading weights off the shelf dominates low-batch decode, leaving spare math capacity unused.",
+    "Running a K-token check consumes spare math without adding a second shelf read, multiplying accepted words per trip.",
+    "Separating prefill bursts from decode pools prevents cross-phase stalls while speculative checks cut serial latency."
+  ],
+  "mechanism": [
+    "Use a fast lightweight drafter (or EAGLE-3 multi-layer feature-fusion head) to propose K candidate tokens.",
+    "Feed all K candidate tokens into the target LLM in a single parallel verification pass.",
+    "Accept every matching prefix token (plus one bonus token) using exact rejection sampling so output distribution never degrades.",
+    "Combine with INT8/FP8 weight quantization, KV compression, and prefill-decode disaggregation (DistServe) to maximize SLO-compliant throughput."
+  ],
+  "boundary": "When serving batch size is already near or above the hardware ridge point (or when draft acceptance rate is near zero on high-entropy tasks), verifying K tokens competes for compute and slows throughput.",
+  "precise_terms": [
+    {
+      "term": "Speculative Decoding (EAGLE-3)",
+      "plain_anchor": "proposing cheap token guesses and running one parallel target check using spare math"
+    },
+    {
+      "term": "Exact Rejection Sampling Verification",
+      "plain_anchor": "accepting matching guessed tokens so final answers keep the target model's exact distribution"
+    },
+    {
+      "term": "Throughput-Latency Pareto Frontier (TTFT / TPOT)",
+      "plain_anchor": "the best trade-off between fast per-user replies and high total users per chip"
+    },
+    {
+      "term": "Weight-Sharded Decode & Quantization",
+      "plain_anchor": "splitting or shrinking model weights so shelf reads finish faster per token"
+    }
+  ],
+  "evidence": {
+    "source": "research/deep-surveys/llm-inference-prefill-decode-and-latency.md",
+    "inspection_scope": "complete_source_read",
+    "what_proof_does_not_establish": "EAGLE-3's up to 6.5x latency speedup (arXiv:2503.01840) shrinks at large batch sizes (1.38x at batch 64 in SGLang) as the workload approaches the compute-bound roofline.",
+    "source_sha256": "5c75357d8686b19586edc424ec4afbedc003140d8e7e2bc0f25705a7ea26e514"
+  },
+  "challenge": "Doesn't speculative decoding waste compute on rejected guesses? Yes, it spends extra FLOPs—but because low-batch decode is memory-bandwidth bound, those FLOPs were sitting completely idle anyway, so trading idle FLOPs for fewer HBM reads is a net latency win.",
+  "transfer": {
+    "scenario": "A customs inspector must spend 10 minutes opening a sealed shipping container whether inspecting 1 crate or 6 crates inside; a clerk pre-fills paperwork for 6 likely crates before the door opens.",
+    "question": "Why does pre-filling 6 forms cut average inspection time per crate, and when would pre-filling 60 forms backfire?"
+  },
+  "rubric": {
+    "strong": "Connects the fixed 10-minute opening cost to HBM weight-read latency, explains how 6 parallel checks amortize it, and notes that 60 crates pushes inspection time past opening time (crossing the compute ridge point).",
+    "partial": "Recognizes batching 6 crates saves trips without identifying the saturation threshold where checking becomes slower than opening.",
+    "misconception": "Claims inspecting 6 crates always takes 6 times longer than inspecting 1 crate."
+  },
+  "revision_data": {
+    "version": 1,
+    "review_status": "draft_awaiting_meaning_review",
+    "claims_allowed": false
+  }
+}
