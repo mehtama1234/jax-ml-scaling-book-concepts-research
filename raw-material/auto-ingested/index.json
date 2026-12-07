@@ -1,5 +1,12 @@
 [
   {
+    "key": "https-huggingface-co-spaces-nanotron-ultrascale-playbook",
+    "url": "https://huggingface.co/spaces/nanotron/ultrascale-playbook",
+    "file": "raw-material/auto-ingested/https-huggingface-co-spaces-nanotron-ultrascale-playbook.txt",
+    "sha256": "41d8bd931c4ba9e0d3d30648e430e99a7524ba03d394780e3aa5921c234e37a8",
+    "chars": 185
+  },
+  {
     "key": "https-jax-ml-github-io-scaling-book",
     "url": "https://jax-ml.github.io/scaling-book/",
     "file": "raw-material/auto-ingested/https-jax-ml-github-io-scaling-book.txt",

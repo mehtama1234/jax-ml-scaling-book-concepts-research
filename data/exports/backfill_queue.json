@@ -1,12 +1,12 @@
 {
-  "generated_at": "2026-12-01T21:57:11+00:00",
+  "generated_at": "2026-12-07T21:12:44+00:00",
   "domain_id": "jax-ml-scaling-book-concepts-research",
   "source_type": "course",
   "drive_subfolder": "jax-ml-scaling-book-concepts-research",
-  "files_scanned": 37,
-  "new_files": 5,
+  "files_scanned": 38,
+  "new_files": 1,
   "changed_files": 0,
-  "unchanged_files": 32,
+  "unchanged_files": 37,
   "existing_mml_packets": 12,
   "cluster_count": 3,
   "wave_size": 4,
@@ -14,57 +14,29 @@
     {
       "wave": 1,
       "clusters": [
-        "research-deep-surveys",
         "raw-material",
+        "research-deep-surveys",
         "analysis"
       ]
     }
   ],
   "clusters": [
     {
-      "cluster": "research-deep-surveys",
-      "file_count": 12,
-      "new_or_changed": 4,
-      "total_kb": 44.6,
-      "has_mml_packet": false,
-      "needs_action": true,
-      "sample_files": [
-        "research/deep-surveys/gpu-5d-parallelism-and-expert-routing.md",
-        "research/deep-surveys/gpu-context-parallelism-and-ring-attention.md",
-        "research/deep-surveys/gpu-fp8-mixed-precision-and-dynamic-range.md",
-        "research/deep-surveys/gpu-kernels-warps-fusion-and-nccl-overlap.md",
-        "research/deep-surveys/jax-sharding-jit-and-compiler-overlap.md"
-      ],
-      "all_files": [
-        "research/deep-surveys/gpu-5d-parallelism-and-expert-routing.md",
-        "research/deep-surveys/gpu-context-parallelism-and-ring-attention.md",
-        "research/deep-surveys/gpu-fp8-mixed-precision-and-dynamic-range.md",
-        "research/deep-surveys/gpu-kernels-warps-fusion-and-nccl-overlap.md",
-        "research/deep-surveys/jax-sharding-jit-and-compiler-overlap.md",
-        "research/deep-surveys/llm-inference-prefill-decode-and-latency.md",
-        "research/deep-surveys/parallel-training-dp-fsdp-tp-pp.md",
-        "research/deep-surveys/profiling-mfu-and-systems-diagnostics.md",
-        "research/deep-surveys/rooflines-and-arithmetic-intensity.md",
-        "research/deep-surveys/sharded-matmuls-and-collectives.md",
-        "research/deep-surveys/tpu-and-gpu-accelerator-topologies.md",
-        "research/deep-surveys/transformer-flops-memory-and-kv-math.md"
-      ]
-    },
-    {
       "cluster": "raw-material",
-      "file_count": 24,
+      "file_count": 25,
       "new_or_changed": 1,
-      "total_kb": 741.1,
+      "total_kb": 741.3,
       "has_mml_packet": false,
       "needs_action": true,
       "sample_files": [
+        "raw-material/auto-ingested/https-huggingface-co-spaces-nanotron-ultrascale-playbook.txt",
         "raw-material/auto-ingested/https-jax-ml-github-io-scaling-book.txt",
         "raw-material/extracted/01-roofline.txt",
         "raw-material/extracted/02-index.txt",
-        "raw-material/extracted/03-tpus.txt",
-        "raw-material/extracted/04-sharding.txt"
+        "raw-material/extracted/03-tpus.txt"
       ],
       "all_files": [
+        "raw-material/auto-ingested/https-huggingface-co-spaces-nanotron-ultrascale-playbook.txt",
         "raw-material/auto-ingested/https-jax-ml-github-io-scaling-book.txt",
         "raw-material/extracted/01-roofline.txt",
         "raw-material/extracted/02-index.txt",
@@ -89,6 +61,35 @@
         "raw-material/frontier-sources/arxiv-2603-05451-flashattention4.txt",
         "raw-material/frontier-sources/arxiv-2606-15870-tpu-v2-to-ironwood.txt",
         "raw-material/resources/fetched/scaling-book-homepage.txt"
+      ]
+    },
+    {
+      "cluster": "research-deep-surveys",
+      "file_count": 12,
+      "new_or_changed": 0,
+      "total_kb": 44.6,
+      "has_mml_packet": false,
+      "needs_action": true,
+      "sample_files": [
+        "research/deep-surveys/gpu-5d-parallelism-and-expert-routing.md",
+        "research/deep-surveys/gpu-context-parallelism-and-ring-attention.md",
+        "research/deep-surveys/gpu-fp8-mixed-precision-and-dynamic-range.md",
+        "research/deep-surveys/gpu-kernels-warps-fusion-and-nccl-overlap.md",
+        "research/deep-surveys/jax-sharding-jit-and-compiler-overlap.md"
+      ],
+      "all_files": [
+        "research/deep-surveys/gpu-5d-parallelism-and-expert-routing.md",
+        "research/deep-surveys/gpu-context-parallelism-and-ring-attention.md",
+        "research/deep-surveys/gpu-fp8-mixed-precision-and-dynamic-range.md",
+        "research/deep-surveys/gpu-kernels-warps-fusion-and-nccl-overlap.md",
+        "research/deep-surveys/jax-sharding-jit-and-compiler-overlap.md",
+        "research/deep-surveys/llm-inference-prefill-decode-and-latency.md",
+        "research/deep-surveys/parallel-training-dp-fsdp-tp-pp.md",
+        "research/deep-surveys/profiling-mfu-and-systems-diagnostics.md",
+        "research/deep-surveys/rooflines-and-arithmetic-intensity.md",
+        "research/deep-surveys/sharded-matmuls-and-collectives.md",
+        "research/deep-surveys/tpu-and-gpu-accelerator-topologies.md",
+        "research/deep-surveys/transformer-flops-memory-and-kv-math.md"
       ]
     },
     {
