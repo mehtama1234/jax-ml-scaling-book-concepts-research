@@ -1,6 +1,6 @@
 # jax-ml-scaling-book-concepts-research — Collection: raw-material
 
-> Auto-compiled by Signal-Desk Backfill Engine (`2026-12-13`) | Files: 25
+> Auto-compiled by Signal-Desk Backfill Engine (`2026-12-15`) | Files: 25
 
 ## Source: `raw-material/auto-ingested/https-huggingface-co-spaces-nanotron-ultrascale-playbook.txt`
 

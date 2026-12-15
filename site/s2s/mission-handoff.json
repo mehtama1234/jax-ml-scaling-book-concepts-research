@@ -1,0 +1,18 @@
+{
+  "handoff": {
+    "schema_version": "mission-spec-handoff.v1",
+    "mission_id": "mission-jax-ml-scaling-book-concepts-research-s2s",
+    "source_repo": "jax-ml-scaling-book-concepts-research",
+    "source_path": "signal-desk.json",
+    "source_sha256": "4473a0773d61fb71d2bbbc1c43592f6d062e22e29acdfb45a4df59faf24970d1",
+    "target_product": "citedesk",
+    "fundamental_limit": "waiting_or_movement",
+    "objective": "Four interlocking products built on one shared evidence-pinned kernel for jax-ml-scaling-book-concepts-research.",
+    "max_budget_usd": 25.0,
+    "max_latency_ms": 5000,
+    "payload_sha256": "17125728484c4ab9ef3ab2ad361f55db7e28c54d7dcf328f698b278073de3d97"
+  },
+  "handoff_b64": "eyJmdW5kYW1lbnRhbF9saW1pdCI6IndhaXRpbmdfb3JfbW92ZW1lbnQiLCJtYXhfYnVkZ2V0X3VzZCI6MjUuMCwibWF4X2xhdGVuY3lfbXMiOjUwMDAsIm1pc3Npb25faWQiOiJtaXNzaW9uLWpheC1tbC1zY2FsaW5nLWJvb2stY29uY2VwdHMtcmVzZWFyY2gtczJzIiwib2JqZWN0aXZlIjoiRm91ciBpbnRlcmxvY2tpbmcgcHJvZHVjdHMgYnVpbHQgb24gb25lIHNoYXJlZCBldmlkZW5jZS1waW5uZWQga2VybmVsIGZvciBqYXgtbWwtc2NhbGluZy1ib29rLWNvbmNlcHRzLXJlc2VhcmNoLiIsInBheWxvYWRfc2hhMjU2IjoiMTcxMjU3Mjg0ODRjNGFiOWVmM2FiMmFkMzYxZjU1ZGI3ZTI4YzU0ZDdkY2YzMjhmNjk4YjI3ODA3M2RlM2Q5NyIsInNjaGVtYV92ZXJzaW9uIjoibWlzc2lvbi1zcGVjLWhhbmRvZmYudjEiLCJzb3VyY2VfcGF0aCI6InNpZ25hbC1kZXNrLmpzb24iLCJzb3VyY2VfcmVwbyI6ImpheC1tbC1zY2FsaW5nLWJvb2stY29uY2VwdHMtcmVzZWFyY2giLCJzb3VyY2Vfc2hhMjU2IjoiNDQ3M2EwNzczZDYxZmI3MWQyYmJiYzFjNDM1OTJmNmQwNjJlMjJlMjlhY2RmYjQ1YTRkZjU5ZmFmMjQ5NzBkMSIsInRhcmdldF9wcm9kdWN0IjoiY2l0ZWRlc2sifQ==",
+  "review_status": "draft_awaiting_meaning_review",
+  "claims_allowed": false
+}

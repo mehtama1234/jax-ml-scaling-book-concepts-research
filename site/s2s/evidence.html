@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sheet 02 · Evidence · jax-ml-scaling-book-concepts-research S2S</title>
+<meta name="description" content="Evidence and SHA-256 provenance register for jax-ml-scaling-book-concepts-research.">
+<meta name="theme-color" content="#3a2e26">
+<link rel="preload" href="fonts/fraunces-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/inter-tight-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/jetbrains-mono-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="kit/s2s-tokens.css">
+<link rel="stylesheet" href="kit/s2s-platform.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="hd dk">
+  <div class="wrap">
+    <a class="brand" href="index.html">
+      <span class="brand-badge">S2S</span>
+      <span>JAX-ML-SCALING-BOOK-CONCEPTS-RESEARCH</span>
+    </a>
+    <button class="menu-btn" id="menu-btn" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
+    <nav aria-label="Primary">
+      <ul class="nav" id="nav">
+        <li><a href="index.html">Model</a></li><li><a href="how.html">How it works</a></li><li><a href="evidence.html" aria-current="page">Evidence</a></li><li><a href="app.html">Review queue</a></li><li><a href="deck.html">Deck</a></li><li><a href="test.html">Test</a></li>
+        <li><a href="../studio.html">Studio ↗</a></li>
+        <li><button class="theme-btn" id="theme-toggle" type="button" aria-label="Toggle dark or archival paper theme">Dark</button></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+<main id="main" tabindex="-1">
+
+<section class="sec" aria-labelledby="h1-ev">
+  <div class="wrap">
+    <p class="eyebrow">Sheet 02 · Evidence &amp; Provenance Register</p>
+    <h1 id="h1-ev">Every claim, <em>pinned to a file and SHA-256 hash</em></h1>
+    <p class="lead">Auditable ledger generated directly from <code>papers/findings-ledger.json</code> and <code>data/exports/lab-verification-results.json</code>. No synthetic benchmarks or unverified numbers.</p>
+
+    <div class="grid g4" style="margin:22px 0">
+      <div class="card"><p class="eyebrow">Pinned Papers</p><div class="kpi-val s2s-num">0</div><p>In findings-ledger.json</p></div>
+      <div class="card"><p class="eyebrow">SHA-256 Verified</p><div class="kpi-val s2s-num">0</div><p>Local file hashes pinned</p></div>
+      <div class="card"><p class="eyebrow">Zero-GPU Labs</p><div class="kpi-val s2s-num">12</div><p>Deterministic Python PASS</p></div>
+      <div class="card focus"><p class="eyebrow">Review Gate</p><div class="kpi-val rust s2s-num">12 / 12</div><p>Held at claims_allowed: false</p></div>
+    </div>
+
+    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:18px 0 12px">
+      <input type="search" id="ev-search" placeholder="Filter papers by title, hash, or mechanism..." style="max-width:360px" aria-label="Filter papers">
+      <div class="btn-row" role="group" aria-label="Filter by lens">
+        <button class="chip" type="button" data-lens-filter="all" aria-pressed="true">All lenses</button>
+        <button class="chip" type="button" data-lens-filter="academia" aria-pressed="false">Academia</button>
+        <button class="chip" type="button" data-lens-filter="industrial_lab" aria-pressed="false">Industrial lab</button>
+        <button class="chip" type="button" data-lens-filter="industry" aria-pressed="false">Industry</button>
+      </div>
+    </div>
+
+    <div class="tbl-wrap">
+      <table id="papers-tbl">
+        <thead><tr><th>Paper ID</th><th>Finding &amp; Measured Delta</th><th>Lens</th><th>Limit</th><th>Pinned Source &amp; Hash</th><th>Unlocks</th></tr></thead>
+        <tbody><tr><td colspan="6"><span class="ghost-tag">— · papers/findings-ledger.json not wired</span></td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="labs" style="padding-top:8px" aria-labelledby="h2-labs">
+  <div class="wrap">
+    <p class="eyebrow">Deterministic Verification · data/exports/lab-verification-results.json</p>
+    <h2 id="h2-labs" style="margin:6px 0 16px">Zero-GPU Python labs <em>reproducible in milliseconds</em></h2>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Lab ID</th><th>Topic</th><th>Fundamental Limit</th><th>Verified Metrics</th><th>Takeaway</th></tr></thead>
+        <tbody><tr><td class="mono" style="font-size:12px">lab01_roofline_knee</td><td><strong>Rooflines, Arithmetic Intensity &amp; Compute-vs-Memory Bounds</strong></td><td><span class="badge rust">waiting_or_movement</span></td><td class="mono" style="font-size:12px">ridge_point_flops_per_byte=166.3 · batch1_time_us=12.16 · batch1_2x_compute_speedup=1.0 · batch64_time_us=12.54</td><td style="font-size:13.5px;color:var(--s2s-muted)">Below the hardware ridge point (166.3 FLOPs/byte), doubling peak TFLOPs gives exactly 1.000x speedup at batch=1 (12.16 us), whereas at batch=512 (compute-bound) it speeds up the matmul by 2.00x.</td></tr><tr><td class="mono" style="font-size:12px">lab02_topology_mapping</td><td><strong>TPU &amp; GPU Microarchitecture, Torus/OCS Interconnects &amp; NVLink Fabrics</strong></td><td><span class="badge rust">waiting_or_movement</span></td><td class="mono" style="font-size:12px">tp_ways=8 · compute_time_ms=0.486 · nvlink_450gbs_comm_ms=0.261 · nvlink_450gbs_mfu_pct=65.1</td><td style="font-size:13.5px;color:var(--s2s-muted)">Mapping 8-way Tensor Parallelism onto 450 GB/s intra-node NVLink/ICI keeps MFU at 65.1%, whereas placing the exact same sharding across 50 GB/s inter-node links inflates collective time 9.0x and collapses MFU to 17.2%.</td></tr><tr><td class="mono" style="font-size:12px">lab03_sharded_matmul_collectives</td><td><strong>Sharded Matrix Multiplications &amp; Collective Communication Primitives</strong></td><td><span class="badge rust">waiting_or_movement</span></td><td class="mono" style="font-size:12px">chips_N=8 · output_tensor_mb=67.11 · outer_sharding_comm_mb=0.0 · contracting_reducescatter_mb=58.72</td><td style="font-size:13.5px;color:var(--s2s-muted)">Sharding the non-contracting outer axis transfers 0 MB across the network; sharding the shared contracting axis forces a merge where AllReduce moves exactly 2.0x the bytes of ReduceScatter (117.4 MB vs 58.7 MB per chip).</td></tr><tr><td class="mono" style="font-size:12px">lab04_transformer_hbm_budget</td><td><strong>Transformer FLOPs, Activation Checkpointing &amp; KV-Cache Accounting</strong></td><td><span class="badge rust">boundary_constraint</span></td><td class="mono" style="font-size:12px">bf16_weights_only_gb=140.0 · static_adamw_state_gb=1120.0 · static_to_weights_multiplier=8.0 · activations_no_remat_gb=730.1</td><td style="font-size:13.5px;color:var(--s2s-muted)">A 70B model&#x27;s BF16 weights take 140 GB, yet mixed-precision AdamW multiplies static state 8.0x to 1,120 GB plus 730 GB of un-checkpointed activations; activation checkpointing cuts activations 17x, and 64-way FSDP brings per-chip HBM down to 18.2 GB.</td></tr><tr><td class="mono" style="font-size:12px">lab05_parallelism_4d</td><td><strong>4D Parallel Training: Data Parallelism, FSDP, Tensor Parallelism &amp; Pipeline Schedules</strong></td><td><span class="badge rust">waiting_or_movement</span></td><td class="mono" style="font-size:12px">pure_64way_tp_mfu_pct=6.5 · pp8_m8_bubble_pct=46.7 · pp8_m8_mfu_pct=45.2 · hybrid_tp8_fsdp8_mfu_pct=91.8</td><td style="font-size:13.5px;color:var(--s2s-muted)">On 64 chips, pure 64-way TP saturates inter-node links (6.5% MFU) and 8-stage PP with M=8 microbatches loses 46.7% to bubbles (45.2% MFU), whereas hybrid 8-way intra-node TP x 8-way FSDP reaches 91.8% MFU.</td></tr><tr><td class="mono" style="font-size:12px">lab06_speculative_decode_roofline</td><td><strong>LLM Inference Physics: Prefill vs. Decode, Batch-Size Knee &amp; Speculative/Disaggregated Serving</strong></td><td><span class="badge rust">waiting_or_movement</span></td><td class="mono" style="font-size:12px">ar_1tok_step_ms=10.45 · verify_5tok_step_ms=10.45 · speculative_step_with_draft_ms=11.25 · avg_accepted_tokens=3.5</td><td style="font-size:13.5px;color:var(--s2s-muted)">At batch=1, verifying 5 drafted tokens takes the exact same 10.45 ms HBM read time as 1 token; accepting 3.5 tokens/step cuts per-token latency from 10.45 ms to 3.21 ms (3.25x speedup).</td></tr><tr><td class="mono" style="font-size:12px">lab07_jax_async_fusion</td><td><strong>JAX jit, Explicit Sharding (shard_map), XLA Fusion &amp; Compute-Communication Overlap</strong></td><td><span class="badge rust">feedback_or_delay</span></td><td class="mono" style="font-size:12px">steps=100 · eager_sync_total_ms=2720.0 · jit_async_overlap_total_ms=1417.0 · eager_compute_util_pct=44.1</td><td style="font-size:13.5px;color:var(--s2s-muted)">Eliminating per-step Python host syncs, fusing 6 elementwise HBM round-trips into one XLA pass, and overlapping 80% of collectives lifts compute utilization from 44.1% to 84.7% (1.92x speedup).</td></tr><tr><td class="mono" style="font-size:12px">lab08_profiling_mfu_vs_hfu</td><td><strong>Profiling, Model FLOPs Utilization (MFU) &amp; Bottleneck-First Performance Debugging</strong></td><td><span class="badge rust">incentive_or_proxy_gap</span></td><td class="mono" style="font-size:12px">baseline_step_ms=100.0 · baseline_mfu_pct=50.0 · plan_a_hfu_pct=59.2 · plan_a_mfu_pct=44.4</td><td style="font-size:13.5px;color:var(--s2s-muted)">Plan A (5x faster 5 ms norm kernel + unnecessary remat) inflates HFU to 59.2% while dropping true MFU from 50.0% to 44.4%; attacking the 35 ms exposed collective and 10 ms input stall (Plan B) cuts step time to 62.0 ms (80.6% MFU).</td></tr><tr><td class="mono" style="font-size:12px">lab09_gpu_5d_expert_routing</td><td><strong>5D Parallelism on GPU Clusters: Combining DP, TP, PP, CP &amp; MoE Expert Parallelism</strong></td><td><span class="badge rust">waiting_or_movement</span></td><td class="mono" style="font-size:12px">balanced_tokens_per_gpu=1024 · skewed_hot_gpu_tokens=3584 · balanced_step_us=640.8 · skewed_step_us=1792.8</td><td style="font-size:13.5px;color:var(--s2s-muted)">Routing 3.5x average load to one hot expert drops cluster compute utilization to 28.6% and slows the entire synchronous MoE step 2.80x (641 us -&gt; 1793 us).</td></tr><tr><td class="mono" style="font-size:12px">lab10_zigzag_ring_attention</td><td><strong>GPU Context Parallelism, Zig-Zag Ring Attention &amp; Causal Load Balancing</strong></td><td><span class="badge rust">waiting_or_movement</span></td><td class="mono" style="font-size:12px">seq_len=4096 · straight_gpu0_pairs=524800 · straight_gpu3_pairs=3670528 · straight_max_to_min_skew_x=6.99</td><td style="font-size:13.5px;color:var(--s2s-muted)">On a 4,096-token causal sequence across 4 GPUs, contiguous sharding makes GPU 3 do 6.99x more attention work than GPU 0; Zig-Zag pairing equalizes all 4 GPUs to exact 1.00x balance and speeds up the bottleneck GPU by 1.75x.</td></tr><tr><td class="mono" style="font-size:12px">lab11_fp8_block_scaling</td><td><strong>FP8 Mixed-Precision Training, Dynamic Block Scaling &amp; Memory-Bandwidth Relief</strong></td><td><span class="badge rust">boundary_constraint</span></td><td class="mono" style="font-size:12px">outlier_magnitude=100.0 · per_tensor_normal_mse=0.04937 · block32_normal_mse=0.01646 · mse_reduction_x=3.0</td><td style="font-size:13.5px;color:var(--s2s-muted)">Under 1% 100x outliers, per-tensor 8-bit scaling zeros out 31.9% of normal activations (MSE 0.0494); 32-element block scaling confines outliers to local blocks, cutting normal MSE 3.00x to 0.0165.</td></tr><tr><td class="mono" style="font-size:12px">lab12_gpu_fusion_nccl_overlap</td><td><strong>Inside the GPU: Warps, SRAM Tiling, Operator Fusion &amp; NCCL Bucketed Overlap</strong></td><td><span class="badge rust">waiting_or_movement</span></td><td class="mono" style="font-size:12px">layers=24 · naive_unfused_serial_ms=106.8 · fused_bucketed_overlap_ms=58.35 · elem_hbm_saved_ms=25.2</td><td style="font-size:13.5px;color:var(--s2s-muted)">Fusing 4 elementwise ops/layer into one SRAM pass saves 25.2 ms and bucketed async NCCL hides 23.3 ms of collectives, speeding up the 24-layer backward pass 1.83x (106.8 -&gt; 58.4 ms).</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+</main>
+<footer class="ft dk">
+  <div class="wrap">
+    <div>
+      <p class="eyebrow">jax-ml-scaling-book-concepts-research · Sense-to-Silicon Drawing Set</p>
+      <p style="margin:8px 0 0;max-width:56ch">Every paper hash, Zero-GPU lab metric, product specification, and review-gate count is generated directly from <code>jax-ml-scaling-book-concepts-research</code>. Drafts remain <code>claims_allowed: false</code> until human Meaning Review.</p>
+    </div>
+    <nav aria-label="Footer"><ul><li><a href="index.html">Model</a></li><li><a href="how.html">How it works</a></li><li><a href="evidence.html">Evidence</a></li><li><a href="app.html">Review queue</a></li><li><a href="deck.html">Deck</a></li><li><a href="test.html">Test</a></li><li><a href="../studio.html">5-Tab Studio</a></li><li><a href="../learn.html">Workbench</a></li><li><a href="404.html">404 Sheet</a></li></ul></nav>
+  </div>
+</footer>
+<script src="kit/s2s-platform.js" defer></script>
+<script>
+(function(){
+  const q = document.getElementById("ev-search");
+  const rows = Array.from(document.querySelectorAll("#papers-tbl tbody tr"));
+  const chips = Array.from(document.querySelectorAll("[data-lens-filter]"));
+  let activeLens = "all";
+  function apply(){
+    const term = (q ? q.value : "").trim().toLowerCase();
+    rows.forEach(r => {
+      const lens = r.getAttribute("data-lens") || "";
+      const txt = r.textContent.toLowerCase();
+      const okLens = activeLens === "all" || lens === activeLens;
+      const okTerm = !term || txt.includes(term);
+      r.style.display = (okLens && okTerm) ? "" : "none";
+    });
+  }
+  if (q) q.addEventListener("input", apply);
+  chips.forEach(c => c.addEventListener("click", () => {
+    activeLens = c.getAttribute("data-lens-filter");
+    chips.forEach(x => x.setAttribute("aria-pressed", String(x === c)));
+    apply();
+  }));
+})();
+</script>
+</body>
+</html>
