@@ -1,12 +1,12 @@
 # jax-ml-scaling-book-concepts-research — Collection: raw-material
 
-> Auto-compiled by Signal-Desk Backfill Engine (`2026-12-15`) | Files: 25
+> Auto-compiled by Signal-Desk Backfill Engine (`2026-12-21`) | Files: 25
 
 ## Source: `raw-material/auto-ingested/https-huggingface-co-spaces-nanotron-ultrascale-playbook.txt`
 
 SOURCE_URL: https://huggingface.co/spaces/nanotron/ultrascale-playbook
 
-The Ultra-Scale Playbook - a Hugging Face Space by nanotron nanotron / ultrascale-playbook Like 4.19k Refreshing
+The Ultra-Scale Playbook - a Hugging Face Space by nanotron nanotron / ultrascale-playbook Like 4.2k Refreshing
 
 ## Source: `raw-material/auto-ingested/https-jax-ml-github-io-scaling-book.txt`
 

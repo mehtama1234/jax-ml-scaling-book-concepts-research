@@ -1,6 +1,6 @@
 # jax-ml-scaling-book-concepts-research — Collection: research-deep-surveys
 
-> Auto-compiled by Signal-Desk Backfill Engine (`2026-12-15`) | Files: 12
+> Auto-compiled by Signal-Desk Backfill Engine (`2026-12-21`) | Files: 12
 
 ## Source: `research/deep-surveys/gpu-5d-parallelism-and-expert-routing.md`
 
