@@ -1,7 +1,7 @@
 {
   "handoff": {
     "schema_version": "mission-spec-handoff.v1",
-    "mission_id": "mission-jax-ml-scaling-book-concepts-research-s2s",
+    "mission_id": "mission-jax-ml-scaling-book-concepts-research-guide",
     "source_repo": "jax-ml-scaling-book-concepts-research",
     "source_path": "signal-desk.json",
     "source_sha256": "4473a0773d61fb71d2bbbc1c43592f6d062e22e29acdfb45a4df59faf24970d1",
