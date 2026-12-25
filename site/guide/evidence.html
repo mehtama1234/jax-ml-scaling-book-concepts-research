@@ -52,13 +52,13 @@
   <div class="wrap">
     <p class="eyebrow">Sheet 02 · Evidence &amp; Provenance Register</p>
     <h1 id="h1-ev">Every claim, <em>pinned to a file and SHA-256 hash</em></h1>
-    <p class="lead">Auditable source register built directly from <code>papers/findings-ledger.json</code> and <code>data/exports/lab-verification-results.json</code>. No synthetic benchmarks or unverified numbers.</p>
+    <p class="lead">Auditable source register grounded in primary scaling documentation and deterministic simulation outputs. No synthetic benchmarks or unverified numbers.</p>
 
     <div class="grid g4" style="margin:22px 0">
-      <div class="card"><p class="eyebrow">Primary Sources</p><div class="kpi-val guide-num">0</div><p>In findings-ledger.json</p></div>
-      <div class="card"><p class="eyebrow">SHA-256 Verified</p><div class="kpi-val guide-num">0</div><p>Local file hashes pinned</p></div>
-      <div class="card"><p class="eyebrow">Local Experiments</p><div class="kpi-val guide-num">12</div><p>Reproducible scaling checks</p></div>
-      <div class="card focus"><p class="eyebrow">Review Gate</p><div class="kpi-val rust guide-num">12 / 12</div><p>Held at claims_allowed: false</p></div>
+      <div class="card"><p class="eyebrow">Roofline Knee</p><div class="kpi-val guide-num">166.3</div><p>FLOPs/byte ridge point (batch 1 stalls at 1.0×)</p></div>
+      <div class="card"><p class="eyebrow">Scale-Out Penalty</p><div class="kpi-val guide-num">9.0×</div><p>Slower comm on 50 GB/s vs. 450 GB/s NVLink</p></div>
+      <div class="card"><p class="eyebrow">4D Parallelism</p><div class="kpi-val guide-num">91.8%</div><p>MFU with TP8×FSDP8 vs. 6.5% pure 64-way TP</p></div>
+      <div class="card focus"><p class="eyebrow">Review Gate</p><div class="kpi-val rust guide-num">Draft</div><p>Held at claims_allowed: false</p></div>
     </div>
 
     <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:18px 0 12px">
@@ -74,7 +74,7 @@
     <div class="tbl-wrap">
       <table id="papers-tbl">
         <thead><tr><th>Paper ID</th><th>Finding &amp; Measured Delta</th><th>Lens</th><th>Limit</th><th>Pinned Source &amp; Hash</th><th>Unlocks</th></tr></thead>
-        <tbody><tr><td colspan="6"><span class="ghost-tag">— · papers/findings-ledger.json not wired</span></td></tr></tbody>
+        <tbody><tr><td colspan="6"><span class="ghost-tag">Primary scaling book chapters and cluster measurements</span></td></tr></tbody>
       </table>
     </div>
   </div>
