@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Data Movement, Memory Boundaries, and Synchronization Overhead — First-Principles Whitepaper</title>
+  <style>
+  @font-face {
+    font-family: 'Fraunces';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url('guide/fonts/fraunces-latin-400-normal.woff2') format('woff2');
+  }
+  @font-face {
+    font-family: 'Fraunces';
+    font-style: italic;
+    font-weight: 400;
+    font-display: swap;
+    src: url('guide/fonts/fraunces-latin-400-italic.woff2') format('woff2');
+  }
+  @font-face {
+    font-family: 'Inter Tight';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url('guide/fonts/inter-tight-latin-400-normal.woff2') format('woff2');
+  }
+  @font-face {
+    font-family: 'Inter Tight';
+    font-style: normal;
+    font-weight: 500 600;
+    font-display: swap;
+    src: url('guide/fonts/inter-tight-latin-500-normal.woff2') format('woff2');
+  }
+  @font-face {
+    font-family: 'JetBrains Mono';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url('guide/fonts/jetbrains-mono-latin-400-normal.woff2') format('woff2');
+  }
+  @font-face {
+    font-family: 'JetBrains Mono';
+    font-style: normal;
+    font-weight: 500 600;
+    font-display: swap;
+    src: url('guide/fonts/jetbrains-mono-latin-500-normal.woff2') format('woff2');
+  }
+
+    :root {
+      --bg: #f4ede1;
+      --surface: #fbf8f2;
+      --surface-alt: #ece4d5;
+      --line: #dccfba;
+      --ink: #211a16;
+      --muted: #54493f;
+      --line-strong: #8f7d69;
+      --espresso: #3a2e26;
+      --sand: #e3b98f;
+      --accent: #9b4019;
+      --rust: #9b4019;
+      --font-display: 'Fraunces', Georgia, serif;
+      --font-body: 'Inter Tight', system-ui, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+      --bg-paper: var(--bg);
+      --bg-surface: var(--surface-alt);
+      --bg-card: var(--surface);
+      --ink-primary: var(--ink);
+      --ink-heading: var(--espresso);
+      --ink-muted: var(--muted);
+      --accent-copper: var(--accent);
+      --accent-terracotta: var(--rust);
+      --accent-teal: var(--line-strong);
+      --border-warm: var(--line);
+      --border-strong: var(--line-strong);
+      --font-serif: var(--font-display);
+      --font-sans: var(--font-body);
+    }
+    h1 em, h2 em, h3 em { font-style: italic; color: #9b4019; }
+    * { box-sizing: border-box; }
+    html {
+      scroll-behavior: smooth;
+      background-color: var(--bg-paper);
+      color: var(--ink-primary);
+      font-family: var(--font-sans);
+      font-size: 16px;
+      line-height: 1.68;
+      -webkit-font-smoothing: antialiased;
+    }
+    body { margin: 0; padding: 0; background-color: var(--bg-paper); }
+    .topbar {
+      position: sticky; top: 0; z-index: 50;
+      background: rgba(244, 237, 225, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border-warm);
+      padding: 0.75rem 1.5rem;
+      display: flex; justify-content: space-between; align-items: center; gap: 1rem;
+    }
+    .topbar-brand {
+      font-family: var(--font-mono); font-size: 0.78rem;
+      letter-spacing: 0.06em; text-transform: uppercase;
+      color: var(--ink-muted); font-weight: 600;
+    }
+    .topbar-actions { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; }
+    .btn-print {
+      font-family: var(--font-sans); font-size: 0.82rem; font-weight: 600;
+      color: #f4ede1; background-color: var(--ink-heading);
+      border: 1px solid var(--ink-heading); padding: 0.42rem 0.9rem;
+      border-radius: 6px; cursor: pointer;
+    }
+    .btn-print:hover { background-color: var(--accent-copper); border-color: var(--accent-copper); }
+    .btn-link {
+      font-family: var(--font-sans); font-size: 0.82rem; font-weight: 500;
+      color: var(--ink-heading); text-decoration: none;
+      padding: 0.4rem 0.75rem; border: 1px solid var(--border-strong);
+      border-radius: 6px; background: var(--bg-surface);
+    }
+    .btn-link:hover { border-color: var(--accent-copper); color: var(--accent-copper); }
+    .container { max-width: 960px; margin: 0 auto; padding: 2.5rem 1.75rem 5rem; }
+    .hero { border-bottom: 2px solid var(--ink-heading); padding-bottom: 2rem; margin-bottom: 2.25rem; }
+    .kicker {
+      font-family: var(--font-mono); font-size: 0.78rem; font-weight: 600;
+      letter-spacing: 0.08em; text-transform: uppercase;
+      color: var(--accent-copper); margin-bottom: 0.75rem;
+    }
+    h1 {
+      font-family: var(--font-serif); font-size: clamp(2.0rem, 4vw, 2.85rem);
+      line-height: 1.12; font-weight: 700; color: var(--ink-heading);
+      margin: 0 0 1rem 0; letter-spacing: -0.015em;
+    }
+    .subtitle {
+      font-family: var(--font-serif); font-size: 1.2rem; line-height: 1.48;
+      color: var(--ink-muted); margin: 0 0 1.4rem 0; max-width: 820px;
+    }
+    .meta-strip {
+      display: flex; flex-wrap: wrap; gap: 0.65rem 1.5rem;
+      font-family: var(--font-mono); font-size: 0.78rem; color: var(--ink-muted);
+      background: var(--bg-surface); border: 1px solid var(--border-warm);
+      border-radius: 8px; padding: 0.75rem 1rem;
+    }
+    .meta-strip strong { color: var(--ink-heading); }
+    .abstract-box {
+      background: var(--bg-surface); border-left: 4px solid var(--accent-copper);
+      padding: 1.25rem 1.5rem; border-radius: 0 8px 8px 0; margin-bottom: 2.25rem;
+    }
+    .abstract-box h2 {
+      font-family: var(--font-mono); font-size: 0.8rem; text-transform: uppercase;
+      letter-spacing: 0.08em; color: var(--accent-copper); margin: 0 0 0.5rem 0;
+      border: none; padding: 0;
+    }
+    .abstract-box p { margin: 0; font-size: 0.98rem; color: var(--ink-primary); }
+    .toc {
+      background: var(--bg-card); border: 1px solid var(--border-warm);
+      border-radius: 10px; padding: 1.25rem 1.5rem; margin-bottom: 2.75rem;
+    }
+    .toc-title {
+      font-family: var(--font-mono); font-size: 0.78rem; text-transform: uppercase;
+      letter-spacing: 0.08em; color: var(--ink-muted); margin: 0 0 0.75rem 0; font-weight: 600;
+    }
+    .toc-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 0.45rem 1.5rem; list-style: none; padding: 0; margin: 0; font-size: 0.9rem;
+    }
+    .toc-grid a { color: var(--ink-heading); text-decoration: none; border-bottom: 1px solid transparent; }
+    .toc-grid a:hover { color: var(--accent-copper); border-bottom-color: var(--accent-copper); }
+    h2 {
+      font-family: var(--font-serif); font-size: 1.75rem; line-height: 1.22;
+      color: var(--ink-heading); margin: 3rem 0 1rem 0; padding-bottom: 0.45rem;
+      border-bottom: 1px solid var(--border-strong);
+    }
+    h3 {
+      font-family: var(--font-serif); font-size: 1.32rem; line-height: 1.28;
+      color: var(--ink-heading); margin: 2rem 0 0.65rem 0;
+    }
+    p { margin: 0 0 1rem 0; }
+    ul, ol { margin: 0 0 1.2rem 0; padding-left: 1.4rem; }
+    li + li { margin-top: 0.45rem; }
+    code {
+      font-family: var(--font-mono); font-size: 0.86em;
+      background: var(--bg-surface); padding: 0.12em 0.36em;
+      border-radius: 4px; color: var(--ink-heading); border: 1px solid var(--border-warm);
+    }
+    .limit-badge {
+      display: inline-block; font-family: var(--font-mono); font-size: 0.74rem;
+      font-weight: 600; padding: 0.18rem 0.55rem; border-radius: 999px;
+      background: #f4ede1; color: var(--accent-copper); border: 1px solid #8f7d69;
+      vertical-align: middle; margin-left: 0.35rem;
+    }
+    .limit-badge.teal { background: #ece4d5; color: var(--ink-muted); border-color: #8f7d69; }
+    .metric-row {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 0.85rem; margin: 1.25rem 0 1.75rem;
+    }
+    .metric-card {
+      background: var(--bg-card); border: 1px solid var(--border-warm);
+      border-top: 3px solid var(--accent-copper); border-radius: 8px; padding: 0.9rem 1rem;
+    }
+    .metric-card.teal { border-top-color: var(--accent-teal); }
+    .metric-val {
+      font-family: var(--font-mono); font-size: 1.35rem; font-weight: 700;
+      color: var(--ink-heading); line-height: 1.2;
+    }
+    .metric-label { font-size: 0.8rem; color: var(--ink-muted); margin-top: 0.25rem; }
+    figure.visual-block {
+      margin: 2rem 0 2.5rem; background: var(--bg-card);
+      border: 1px solid var(--border-strong); border-radius: 12px;
+      overflow: hidden; box-shadow: 0 2px 10px rgba(33, 26, 22, 0.04);
+      break-inside: avoid; page-break-inside: avoid;
+    }
+    .visual-header {
+      background: var(--bg-surface); border-bottom: 1px solid var(--border-warm);
+      padding: 0.75rem 1.25rem; display: flex; justify-content: space-between;
+      align-items: center; flex-wrap: wrap; gap: 0.5rem;
+    }
+    .visual-tag {
+      font-family: var(--font-mono); font-size: 0.74rem; font-weight: 600;
+      text-transform: uppercase; letter-spacing: 0.07em; color: var(--accent-copper);
+    }
+    .visual-tag.teal { color: var(--ink-muted); }
+    .visual-title {
+      font-family: var(--font-serif); font-size: 1.12rem; font-weight: 600;
+      color: var(--ink-heading); margin: 0;
+    }
+    .visual-media { padding: 1rem 1.25rem 0.75rem; background: #fbf8f2; text-align: center; }
+    .visual-media svg { width: 100%; height: auto; display: block; }
+    figcaption.callout-panel {
+      padding: 1rem 1.25rem 1.25rem; background: var(--bg-paper);
+      border-top: 1px solid var(--border-warm);
+    }
+    .callout-lead { font-size: 0.92rem; color: var(--ink-heading); font-weight: 600; margin-bottom: 0.65rem; }
+    .callout-list {
+      margin: 0; padding: 0; list-style: none;
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 0.6rem 1.15rem;
+    }
+    .callout-list li {
+      font-size: 0.87rem; line-height: 1.5; color: var(--ink-primary);
+      display: flex; gap: 0.55rem; align-items: flex-start;
+    }
+    .num-pill {
+      flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center;
+      width: 1.35rem; height: 1.35rem; border-radius: 50%;
+      background: var(--accent-copper); color: #f4ede1;
+      font-family: var(--font-mono); font-size: 0.72rem; font-weight: 700; margin-top: 0.1rem;
+    }
+    .num-pill.teal { background: var(--espresso); }
+    .causal-note {
+      background: #f4ede1; border-left: 3px solid var(--accent-copper);
+      padding: 0.85rem 1.1rem; border-radius: 0 6px 6px 0;
+      margin: 1rem 0 1.5rem; font-size: 0.93rem; break-inside: avoid;
+    }
+    .causal-note strong { color: var(--accent-copper); }
+    .table-wrap {
+      overflow-x: auto; margin: 1.5rem 0 2.5rem;
+      border: 1px solid var(--border-strong); border-radius: 10px;
+      background: var(--bg-card); break-inside: avoid;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th {
+      background: var(--bg-surface); color: var(--ink-heading);
+      font-family: var(--font-mono); font-size: 0.75rem; text-transform: uppercase;
+      letter-spacing: 0.05em; text-align: left; padding: 0.75rem 0.9rem;
+      border-bottom: 1px solid var(--border-strong);
+    }
+    td { padding: 0.65rem 0.9rem; border-bottom: 1px solid var(--border-warm); vertical-align: top; }
+    tr:last-child td { border-bottom: none; }
+    footer {
+      margin-top: 3.5rem; padding-top: 1.5rem; border-top: 1px solid var(--border-strong);
+      font-family: var(--font-mono); font-size: 0.78rem; color: var(--ink-muted);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem;
+    }
+    @media print {
+      @page { size: letter; margin: 0.6in 0.65in; }
+      * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      html, body { font-size: 10.5pt; background: #fbf8f2; }
+      .topbar { display: none !important; }
+      .container { max-width: 100%; padding: 0; }
+      figure.visual-block, .metric-row, .causal-note, .abstract-box, .toc, .table-wrap {
+        break-inside: avoid; page-break-inside: avoid;
+      }
+      h2, h3 { break-after: avoid; page-break-after: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-brand">Research Whitepaper &middot; JAX ML Scaling Book</div>
+    <div class="topbar-actions">
+      <a class="btn-link" href="learn.html">Study Workbench</a>
+      <a class="btn-link" href="deck.html">12-Point Slide Deck</a>
+      <a class="btn-link" href="studio.html">Studio</a>
+      <button type="button" class="btn-print" onclick="window.print()">Print / Save PDF</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="kicker">First-Principles Scaling Whitepaper &middot; 12 Verified Labs</div>
+      <h1>Data Movement, Memory Boundaries, and Synchronization Overhead Govern <em>Large-Scale Model Speed</em> Far More Than Raw Peak Math</h1>
+      <p class="subtitle">
+        Why clusters with enormous peak math ratings routinely deliver a fraction of their advertised speed during training and serving—and how four physical constraints explain every scaling surprise.
+      </p>
+      <div class="meta-strip">
+        <span><strong>Grounding:</strong> <code>research/deep-surveys/</code> &amp; <code>data/exports/lab-verification-results.json</code></span>
+        <span><strong>Status:</strong> <code>draft_awaiting_meaning_review</code></span>
+        <span><strong>Gate:</strong> <code>claims_allowed: false</code></span>
+      </div>
+    </section>
+
+    <section class="abstract-box">
+      <h2>Four Physical Constraints Behind Every Cluster Slowdown</h2>
+      <p>
+        Raw arithmetic is rarely the binding limit. Across primary-source surveys and twelve reproducible local experiments, every major scaling surprise reduces to four physical constraints: moving bytes across memory and network links (<code>waiting_or_movement</code>), hitting hard memory capacity and precision ceilings (<code>boundary_constraint</code>), draining execution queues on host barriers (<code>feedback_or_delay</code>), and chasing misleading utilization proxies (<code>incentive_or_proxy_gap</code>).
+      </p>
+    </section>
+
+    <nav class="toc">
+      <div class="toc-title">Causal Structure: Four Physical Walls and Twelve Verified Mechanisms</div>
+      <ol class="toc-grid">
+        <li><a href="#sec-1">1. The Byte-Movement Wall Inside Every Chip</a></li>
+        <li><a href="#sec-2">2. Network Topology, Collective Math, and Multi-Axis Parallelism</a></li>
+        <li><a href="#sec-3">3. Hard Memory Capacity and 8-Bit Numeric Boundaries</a></li>
+        <li><a href="#sec-4">4. Synchronization Delays and Proxy Metrics</a></li>
+        <li><a href="#sec-5">5. Practical Systems Checklist for Cluster Engineers</a></li>
+      </ol>
+    </nav>
+
+    <section id="sec-1">
+      <h2>1. The Byte-Movement Wall Inside Every Chip <span class="limit-badge">waiting_or_movement</span></h2>
+      <p>
+        Every compute step is bounded below by the slower of its math time and its memory-transfer time: <code>T_roof = max(F / C, B_bytes / W)</code>. The ratio <code>I* = C / W</code> defines the hardware balance point (ridge point), where math units and memory wires finish at the exact same instant.
+      </p>
+
+      <div class="metric-row">
+        <div class="metric-card">
+          <div class="metric-val">166.3</div>
+          <div class="metric-label">Balance Point (math steps per byte, Lab 01)</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-val">2.0x</div>
+          <div class="metric-label">Speedup at Batch 512 from 2x Peak Math</div>
+        </div>
+        <div class="metric-card teal">
+          <div class="metric-val">3.25x</div>
+          <div class="metric-label">Decode Speedup via 5-Step Draft Verification</div>
+        </div>
+        <div class="metric-card teal">
+          <div class="metric-val">1.83x</div>
+          <div class="metric-label">Backward Speedup via Fusion + Bucketing</div>
+        </div>
+      </div>
+
+      <ul>
+        <li><strong>Batch-Size Knee (Lab 01):</strong> On a chip with balance point <code>166.3</code> operations per byte, a batch-1 linear step takes <code>12.16 us</code> and gains <strong><code>1.0x</code> speedup</strong> from doubling peak math speed. Only at batch <code>512</code> (<code>37.43 us</code>) does the step cross the balance point and achieve a <strong><code>2.0x</code> speedup</strong> from doubled math capacity.</li>
+        <li><strong>Prompt Reading vs. Reply Writing Asymmetry (Lab 06):</strong> Reading a prompt processes all input items at once (math-bound), whereas single-step decoding reads every weight and the full saved past-word notes (key-value cache) for one output step at a time. At batch 1 on a 70B 16-bit model, checking 5 drafted steps in parallel takes the exact same <code>10.45 ms</code> target memory read as 1 step (<code>11.25 ms</code> total with drafting); accepting <code>3.5</code> steps per pass cuts average wait to <strong><code>3.21 ms</code> per output (<code>3.25x</code> speedup)</strong>.</li>
+        <li><strong>On-Chip Scratchpad Fusion &amp; Bucketed Overlap (Lab 12):</strong> Unfused line-by-line math repeatedly reads and writes slow main chip memory, while unbucketed gradient transfers pay per-call launch stalls. Across a 24-layer backward pass, fusing 4 elementwise operations per layer into one on-chip workspace pass saves <code>25.2 ms</code> and bucketed background transfers save <code>23.25 ms</code>, cutting total step time from <code>106.8 ms</code> to <strong><code>58.35 ms</code> (<code>1.83x</code> speedup)</strong>.</li>
+      </ul>
+
+      <figure class="visual-block">
+        <div class="visual-header">
+          <span class="visual-tag">2.5D Coffee &amp; Cream Isometric + Regime Chart &middot; Labs 01, 06 &amp; 12</span>
+          <p class="visual-title">On-Chip Workspace vs. Main Memory Wire: Why Batching and Fusion Unlock Peak Math</p>
+        </div>
+        <div class="visual-media">
+          <svg viewBox="0 0 860 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="2.5D isometric chip memory hierarchy and roofline batch knee chart">
+            <rect x="0" y="0" width="860" height="300" fill="#fbf8f2"/>
+            <!-- Left: 2.5D Isometric Chip Workspace & Slow HBM -->
+            <polygon points="215,50 405,145 215,240 25,145" fill="#ece4d5" stroke="#dccfba" stroke-width="1.5"/>
+            <!-- Slow Main Memory Block (left-back) -->
+            <polygon points="55,155 135,195 135,125 55,85" fill="#ebe3d6" stroke="#211a16" stroke-width="1.6" stroke-linejoin="round"/>
+            <polygon points="135,195 185,170 185,100 135,125" fill="#ddd3c4" stroke="#211a16" stroke-width="1.6" stroke-linejoin="round"/>
+            <polygon points="105,60 185,100 135,125 55,85" fill="#fbf8f2" stroke="#211a16" stroke-width="1.6" stroke-linejoin="round"/>
+            <text x="120" y="216" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" fill="#211a16" font-weight="600">Main Memory (Slow Wire)</text>
+
+            <!-- Narrow Wire Bridge -->
+            <polygon points="185,148 245,178 245,168 185,138" fill="#9b4019" stroke="#211a16" stroke-width="1.2"/>
+            <text x="215" y="132" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" fill="#9b4019" font-weight="700">Byte Bottleneck</text>
+
+            <!-- Fast On-Chip Math & Scratchpad Block (right-front, rust highlight) -->
+            <polygon points="245,175 320,212 320,132 245,95" fill="#ebe3d6" stroke="#9b4019" stroke-width="2" stroke-linejoin="round"/>
+            <polygon points="320,212 375,184 375,104 320,132" fill="#ddd3c4" stroke="#9b4019" stroke-width="2" stroke-linejoin="round"/>
+            <polygon points="300,67 375,104 320,132 245,95" fill="#e3b98f" stroke="#9b4019" stroke-width="2" stroke-linejoin="round"/>
+            <text x="310" y="232" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" fill="#9b4019" font-weight="700">Fast Scratchpad + Math</text>
+
+            <!-- Right: Domain Chart (Batch Knee & Speedup) -->
+            <rect x="445" y="24" width="390" height="250" rx="8" fill="#f4ede1" stroke="#dccfba" stroke-width="1.2"/>
+            <text x="640" y="48" text-anchor="middle" font-family="Fraunces, Georgia, serif" font-size="14" font-weight="600" fill="#211a16">Speedup From 2x Peak Math vs. Batch Size</text>
+            <line x1="495" y1="225" x2="805" y2="225" stroke="#211a16" stroke-width="1.5"/>
+            <line x1="495" y1="70" x2="495" y2="225" stroke="#211a16" stroke-width="1.5"/>
+            <!-- Ridge line -->
+            <line x1="690" y1="70" x2="690" y2="225" stroke="#9b4019" stroke-width="1.5" stroke-dasharray="5,4"/>
+            <text x="690" y="242" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" fill="#9b4019" font-weight="700">Balance Point I* = 166.3 ops/B</text>
+            <!-- Curve -->
+            <polyline points="505,195 570,195 635,165 690,105 785,105" fill="none" stroke="#9b4019" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="515" cy="195" r="5" fill="#3a2e26"/>
+            <text x="515" y="182" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" fill="#3a2e26">B=1: 1.0x (12.16 us)</text>
+            <circle cx="755" cy="105" r="5.5" fill="#9b4019" stroke="#fbf8f2" stroke-width="2"/>
+            <text x="745" y="90" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" fill="#9b4019" font-weight="700">B=512: 2.0x (37.43 us)</text>
+            <text x="475" y="198" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="10" fill="#54493f">1.0x</text>
+            <text x="475" y="108" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="10" fill="#54493f">2.0x</text>
+          </svg>
+        </div>
+        <figcaption class="callout-panel">
+          <div class="callout-lead">Why Doubling Peak Math Fails Below the Balance Point:</div>
+          <ol class="callout-list">
+            <li><span class="num-pill">1</span><span><strong>Wire-Bound at Batch 1:</strong> Each weight is fetched from main memory for one item, so doubling math speed leaves step time stuck at <code>12.16 us</code> (<code>1.0x</code>).</span></li>
+            <li><span class="num-pill">2</span><span><strong>Parallel Draft Verification:</strong> Verifying 5 drafted steps at once reuses the same <code>10.45 ms</code> weight read, cutting decode wait <code>3.25x</code>.</span></li>
+            <li><span class="num-pill teal">3</span><span><strong>On-Chip Fusion:</strong> Keeping 4 elementwise steps inside the fast scratchpad cuts <code>25.2 ms</code> of wasted round-trips across 24 layers.</span></li>
+          </ol>
+        </figcaption>
+      </figure>
+    </section>
+
+    <section id="sec-2">
+      <h2>2. Network Topology, Collective Math, and Multi-Axis Parallelism <span class="limit-badge">waiting_or_movement</span></h2>
+      <p>
+        Once a model outgrows a single chip, physical link speed and split geometry dictate cluster speed. Putting a tight weight split across slow cables between server boxes stalls every chip at the barrier.
+      </p>
+      <ul>
+        <li><strong>Link Hierarchy Cliff (Lab 02):</strong> Placing an 8-way width-split sum-and-share (<code>AllReduce</code>) on <code>450 GB/s</code> local links keeps communication at <code>0.261 ms</code> and useful math share at <strong><code>65.1%</code></strong>. Moving the identical split across <code>50 GB/s</code> cross-box links inflates collective time <strong><code>9.0x</code></strong> to <code>2.349 ms</code> and collapses useful math share to <strong><code>17.2%</code></strong>.</li>
+        <li><strong>Inner vs. Outer Axis Splits (Lab 03):</strong> Splitting an outer non-contracting table axis across 8 chips transfers <strong><code>0.0 MB</code></strong>. Splitting the shared inner contracting axis forces a cross-chip sum where sum-and-split (<code>ReduceScatter</code>) moves <code>58.72 MB</code> (<code>293.6 us</code>) and full sum-and-share (<code>AllReduce</code>) moves exactly <strong><code>2.0x</code></strong> as much: <code>117.44 MB</code> (<code>587.2 us</code>).</li>
+        <li><strong>Hybrid 4D Parallelism (Lab 05):</strong> On 64 chips, pure 64-way width splitting saturates slow cross-box links (<code>6.5%</code> useful math share) and 8-stage pipeline splitting with 8 microbatches loses <code>46.7%</code> to idle bubbles (<code>45.2%</code> useful math share). Hybrid 8-way local width splitting paired with 8-way sharded data parallelism reaches <strong><code>91.8%</code> useful math share (<code>14.22x</code> faster than pure 64-way width splitting)</strong>.</li>
+        <li><strong>Sparse Expert Stragglers &amp; Causal Sequence Skew (Labs 09 &amp; 10):</strong> In 8-GPU sparse expert routing over 8,192 items, sending <code>3,584</code> items (<code>3.5x</code> average) to one hot expert stretches synchronous step time <strong><code>2.80x</code></strong> (<code>640.8 us</code> to <code>1,792.8 us</code>) and drops average GPU utilization to <strong><code>28.6%</code></strong>. Similarly, contiguous 4-GPU splitting of a 4,096-position causal sequence forces GPU 3 to compute <strong><code>6.99x</code></strong> more attention pairs than GPU 0 (<code>3,670,528</code> vs. <code>524,800</code>), whereas symmetric Zig-Zag chunk pairing achieves <strong><code>1.0x</code> exact balance</strong> and speeds up the bottleneck GPU <strong><code>1.75x</code></strong>.</li>
+      </ul>
+
+      <figure class="visual-block">
+        <div class="visual-header">
+          <span class="visual-tag teal">2.5D Isometric Cluster &amp; Comparison Chart &middot; Labs 02, 05 &amp; 10</span>
+          <p class="visual-title">8-Chip Local Box (450 GB/s) vs. Cross-Box Cable (50 GB/s) and 64-Chip Strategy Share</p>
+        </div>
+        <div class="visual-media">
+          <svg viewBox="0 0 860 285" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="2.5D isometric server boxes and 64-chip useful math share comparison">
+            <rect x="0" y="0" width="860" height="285" fill="#fbf8f2"/>
+            <!-- Left: 2.5D Isometric 2 Boxes + Slow Cable -->
+            <polygon points="210,45 410,145 210,245 10,145" fill="#ece4d5" stroke="#dccfba" stroke-width="1.5"/>
+            <!-- Box A -->
+            <polygon points="55,155 130,192 130,122 55,85" fill="#ebe3d6" stroke="#211a16" stroke-width="1.6" stroke-linejoin="round"/>
+            <polygon points="130,192 180,167 180,97 130,122" fill="#ddd3c4" stroke="#211a16" stroke-width="1.6" stroke-linejoin="round"/>
+            <polygon points="105,60 180,97 130,122 55,85" fill="#fbf8f2" stroke="#211a16" stroke-width="1.6" stroke-linejoin="round"/>
+            <text x="115" y="214" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" fill="#211a16" font-weight="600">Box A: 450 GB/s</text>
+            <!-- Slow cable -->
+            <path d="M180,132 C205,112 225,158 250,138" fill="none" stroke="#9b4019" stroke-width="3.5" stroke-dasharray="6,3"/>
+            <text x="215" y="106" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" fill="#9b4019" font-weight="700">50 GB/s (9.0x slower)</text>
+            <!-- Box B -->
+            <polygon points="250,155 325,192 325,122 250,85" fill="#ebe3d6" stroke="#9b4019" stroke-width="1.8" stroke-linejoin="round"/>
+            <polygon points="325,192 375,167 375,97 325,122" fill="#ddd3c4" stroke="#9b4019" stroke-width="1.8" stroke-linejoin="round"/>
+            <polygon points="300,60 375,97 325,122 250,85" fill="#e3b98f" stroke="#9b4019" stroke-width="1.8" stroke-linejoin="round"/>
+            <text x="310" y="214" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" fill="#9b4019" font-weight="700">Box B: 450 GB/s</text>
+
+            <!-- Right: 64-Chip Strategy Horizontal Bars -->
+            <rect x="445" y="22" width="390" height="240" rx="8" fill="#f4ede1" stroke="#dccfba" stroke-width="1.2"/>
+            <text x="640" y="48" text-anchor="middle" font-family="Fraunces, Georgia, serif" font-size="14" font-weight="600" fill="#211a16">64-Chip Useful Math Share (Lab 05)</text>
+
+            <text x="465" y="92" font-family="Inter Tight, sans-serif" font-size="12" font-weight="600" fill="#211a16">Pure 64-Way Width Split</text>
+            <rect x="465" y="100" width="22" height="22" rx="3" fill="#9b4019"/>
+            <text x="495" y="116" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700" fill="#9b4019">6.5% (Cross-box saturation)</text>
+
+            <text x="465" y="152" font-family="Inter Tight, sans-serif" font-size="12" font-weight="600" fill="#211a16">8-Stage Pipeline (M=8)</text>
+            <rect x="465" y="160" width="155" height="22" rx="3" fill="#8f7d69"/>
+            <text x="628" y="176" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600" fill="#54493f">45.2% (46.7% bubble)</text>
+
+            <text x="465" y="212" font-family="Inter Tight, sans-serif" font-size="12" font-weight="600" fill="#211a16">Hybrid 8-TP x 8-FSDP</text>
+            <rect x="465" y="220" width="315" height="22" rx="3" fill="#3a2e26"/>
+            <text x="786" y="236" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700" fill="#3a2e26">91.8%</text>
+          </svg>
+        </div>
+        <figcaption class="callout-panel">
+          <div class="callout-lead">Pin Tight Splits Inside the Box; Put Sharded Data Across Boxes:</div>
+          <ol class="callout-list">
+            <li><span class="num-pill">1</span><span><strong>9.0x Link Cliff:</strong> Moving an 8-way width split from <code>450 GB/s</code> to <code>50 GB/s</code> drops useful math share from <code>65.1%</code> to <code>17.2%</code>.</span></li>
+            <li><span class="num-pill teal">2</span><span><strong>Hybrid 8x8 Wins by 14.22x:</strong> Keeping 8-way width splits inside boxes and sharding data across 8 boxes hits <code>91.8%</code> useful math share.</span></li>
+            <li><span class="num-pill">3</span><span><strong>Zig-Zag Sequence Pairing:</strong> Pairing early and late causal chunks eliminates <code>6.99x</code> attention skew and speeds up the slowest GPU <code>1.75x</code>.</span></li>
+          </ol>
+        </figcaption>
+      </figure>
+    </section>
+
+    <section id="sec-3">
+      <h2>3. Hard Memory Capacity and 8-Bit Numeric Boundaries <span class="limit-badge teal">boundary_constraint</span></h2>
+      <p>
+        Cluster plans fail when engineers budget memory from model weight size alone or apply whole-array 8-bit scaling across channels with rare outliers.
+      </p>
+      <ul>
+        <li><strong>Training State Multiplier (Lab 04):</strong> A 70B model's 16-bit weights take <code>140.0 GB</code>, yet mixed-precision AdamW multiplies static state <strong><code>8.0x</code></strong> to <strong><code>1,120.0 GB</code></strong>, plus <code>730.1 GB</code> of un-checkpointed activations. Activation checkpointing cuts activations <strong><code>17.0x</code></strong> to <code>42.9 GB</code>, and 64-way sharded data parallelism brings per-chip memory down to <strong><code>18.17 GB</code></strong>.</li>
+        <li><strong>8-Bit Dynamic-Range Cliff (Lab 11):</strong> Under 1% outlier channels of magnitude <code>100.0</code>, whole-array 8-bit scaling zeroes out <strong><code>31.9%</code></strong> of normal entries (<code>MSE = 0.04937</code>). Fine-grained 32-element block scaling isolates outliers locally, cutting normal underflow to <strong><code>11.5%</code></strong> and reducing normal error <strong><code>3.0x</code></strong> to <strong><code>0.01646</code></strong>.</li>
+      </ul>
+    </section>
+
+    <section id="sec-4">
+      <h2>4. Synchronization Delays and Proxy Metrics <span class="limit-badge">feedback_or_delay · incentive_or_proxy_gap</span></h2>
+      <p>
+        Even fast chips sit idle when host Python barriers drain the work queue every step, or when teams optimize raw chip busyness instead of true forward-plus-backward model math.
+      </p>
+      <ul>
+        <li><strong>Whole-Graph Async Dispatch (Lab 07):</strong> Over 100 steps, eager execution with per-step Python host sync barriers takes <code>2,720.0 ms</code> (<code>44.1%</code> compute utilization). Whole-graph compilation with fused elementwise passes and 80% overlapped collectives cuts runtime to <strong><code>1,417.0 ms</code> (<code>84.7%</code> compute utilization, <code>1.92x</code> speedup)</strong>.</li>
+        <li><strong>Useful Math Share vs. Raw Chip Busyness Proxy Trap (Lab 08):</strong> On a <code>100.0 ms</code> baseline step (<code>50.0%</code> useful math share), speeding up a 5 ms normalization routine 5x while adding unnecessary recomputation inflates Hardware FLOPs Utilization to <code>59.2%</code> while <strong>dropping true useful math share to <code>44.4%</code></strong>. Attacking the <code>35 ms</code> exposed collective and <code>10 ms</code> input stall instead cuts step time to <strong><code>62.0 ms</code> (<code>80.6%</code> useful math share, <code>1.61x</code> speedup)</strong>.</li>
+      </ul>
+
+      <figure class="visual-block">
+        <div class="visual-header">
+          <span class="visual-tag">Domain Trade-off Chart &middot; Labs 04, 08 &amp; 11</span>
+          <p class="visual-title">Memory Footprint Collapse (Lab 04) and the HFU Proxy Trap (Lab 08)</p>
+        </div>
+        <div class="visual-media">
+          <svg viewBox="0 0 860 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Memory footprint bars and HFU proxy trap comparison">
+            <rect x="0" y="0" width="860" height="250" fill="#fbf8f2"/>
+            <!-- Left: 70B Memory -->
+            <rect x="20" y="20" width="400" height="210" rx="8" fill="#f4ede1" stroke="#dccfba" stroke-width="1.2"/>
+            <text x="220" y="45" text-anchor="middle" font-family="Fraunces, Georgia, serif" font-size="13.5" font-weight="600" fill="#211a16">70B Training Memory Budget (Lab 04)</text>
+            <text x="38" y="82" font-family="Inter Tight, sans-serif" font-size="11.5" fill="#211a16">16-Bit Weights Alone</text>
+            <rect x="38" y="90" width="42" height="18" rx="3" fill="#8f7d69"/>
+            <text x="88" y="103" font-family="JetBrains Mono, monospace" font-size="10.5" fill="#54493f">140.0 GB</text>
+
+            <text x="38" y="132" font-family="Inter Tight, sans-serif" font-size="11.5" fill="#211a16">AdamW Static State (8.0x) + Unckpt Act</text>
+            <rect x="38" y="140" width="320" height="18" rx="3" fill="#9b4019"/>
+            <text x="38" y="173" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700" fill="#9b4019">1,120.0 GB + 730.1 GB = 1,850.1 GB</text>
+
+            <text x="38" y="198" font-family="Inter Tight, sans-serif" font-size="11.5" fill="#211a16">Ckpt (42.9 GB) + 64-Way FSDP</text>
+            <rect x="38" y="204" width="12" height="18" rx="3" fill="#3a2e26"/>
+            <text x="58" y="217" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700" fill="#3a2e26">18.17 GB / chip</text>
+
+            <!-- Right: HFU Proxy Trap -->
+            <rect x="440" y="20" width="400" height="210" rx="8" fill="#f4ede1" stroke="#dccfba" stroke-width="1.2"/>
+            <text x="640" y="45" text-anchor="middle" font-family="Fraunces, Georgia, serif" font-size="13.5" font-weight="600" fill="#211a16">Useful Math Share vs. Raw HFU Trap (Lab 08)</text>
+
+            <text x="460" y="84" font-family="Inter Tight, sans-serif" font-size="11.5" font-weight="600" fill="#211a16">Baseline (100.0 ms step)</text>
+            <rect x="460" y="92" width="160" height="18" rx="3" fill="#8f7d69"/>
+            <text x="628" y="105" font-family="JetBrains Mono, monospace" font-size="10.5" fill="#54493f">50.0% useful math</text>
+
+            <text x="460" y="136" font-family="Inter Tight, sans-serif" font-size="11.5" font-weight="600" fill="#9b4019">Plan A: 5x Faster Norm + Extra Recompute</text>
+            <rect x="460" y="144" width="142" height="18" rx="3" fill="#9b4019"/>
+            <text x="610" y="157" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700" fill="#9b4019">44.4% useful (59.2% HFU trap)</text>
+
+            <text x="460" y="188" font-family="Inter Tight, sans-serif" font-size="11.5" font-weight="600" fill="#3a2e26">Plan B: Hide 35 ms Collective + 10 ms Stall</text>
+            <rect x="460" y="196" width="258" height="18" rx="3" fill="#3a2e26"/>
+            <text x="726" y="209" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700" fill="#3a2e26">80.6% (62.0 ms)</text>
+          </svg>
+        </div>
+        <figcaption class="callout-panel">
+          <div class="callout-lead">Measure Real Step Time and Memory Per Chip, Never Proxy Utilization:</div>
+          <ol class="callout-list">
+            <li><span class="num-pill">1</span><span><strong>16–18 Bytes/Param Rule:</strong> Mixed-precision AdamW needs <code>1,120.0 GB</code> static state for 70B weights before activations.</span></li>
+            <li><span class="num-pill teal">2</span><span><strong>32-Element Blocks Save 8-Bit:</strong> Isolating <code>100.0</code> outliers locally cuts normal underflow from <code>31.9%</code> to <code>11.5%</code> (<code>3.0x</code> lower MSE).</span></li>
+            <li><span class="num-pill">3</span><span><strong>HFU Can Lie:</strong> Extra recomputation raises HFU to <code>59.2%</code> while cutting true useful math share to <code>44.4%</code>.</span></li>
+          </ol>
+        </figcaption>
+      </figure>
+    </section>
+
+    <section id="sec-5">
+      <h2>5. Practical Systems Checklist for Cluster Engineers</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Rule</th>
+              <th>Physical Target</th>
+              <th>Verified Impact</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>1. Optimize Useful Math Share</strong></td>
+              <td>Measure analytical balance bounds and trace timelines before editing code; never chase raw HFU.</td>
+              <td>Plan B cuts step time <code>100.0 ms &rarr; 62.0 ms</code> (<code>80.6%</code> useful math share).</td>
+            </tr>
+            <tr>
+              <td><strong>2. Match Splits to Link Tiers</strong></td>
+              <td>Pin high-frequency <code>AllReduce</code> and <code>AllToAll</code> to fast intra-node links; keep sharded data across boxes.</td>
+              <td>Hybrid 8-TP &times; 8-FSDP hits <code>91.8%</code> useful math share (<code>14.22x</code> vs. pure 64-TP).</td>
+            </tr>
+            <tr>
+              <td><strong>3. Fuse, Bucket, Balance, Block</strong></td>
+              <td>Remove host syncs, fuse elementwise chains, bucket async collectives, pair causal chunks Zig-Zag, and block-scale 8-bit.</td>
+              <td><code>1.92x</code> whole-graph speedup, <code>1.83x</code> backward speedup, <code>1.0x</code> causal balance, <code>3.0x</code> lower 8-bit MSE.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer>
+      <span>Source: <code>docs/WHITEPAPER.md</code> &middot; <code>data/exports/lab-verification-results.json</code></span>
+      <span>Review Gate: <code>draft_awaiting_meaning_review</code> &middot; <code>claims_allowed: false</code></span>
+    </footer>
+  </main>
+</body>
+</html>

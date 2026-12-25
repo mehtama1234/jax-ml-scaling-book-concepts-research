@@ -1,0 +1,794 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>First-Principles Scaling Laws — Conference Briefing Deck</title>
+<style>
+  @font-face {
+    font-family: 'Fraunces';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url('guide/fonts/fraunces-latin-400-normal.woff2') format('woff2');
+  }
+  @font-face {
+    font-family: 'Fraunces';
+    font-style: italic;
+    font-weight: 400;
+    font-display: swap;
+    src: url('guide/fonts/fraunces-latin-400-italic.woff2') format('woff2');
+  }
+  @font-face {
+    font-family: 'Inter Tight';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url('guide/fonts/inter-tight-latin-400-normal.woff2') format('woff2');
+  }
+  @font-face {
+    font-family: 'Inter Tight';
+    font-style: normal;
+    font-weight: 500 600;
+    font-display: swap;
+    src: url('guide/fonts/inter-tight-latin-500-normal.woff2') format('woff2');
+  }
+  @font-face {
+    font-family: 'JetBrains Mono';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url('guide/fonts/jetbrains-mono-latin-400-normal.woff2') format('woff2');
+  }
+  @font-face {
+    font-family: 'JetBrains Mono';
+    font-style: normal;
+    font-weight: 500 600;
+    font-display: swap;
+    src: url('guide/fonts/jetbrains-mono-latin-500-normal.woff2') format('woff2');
+  }
+
+  :root {
+    --bg: #f4ede1;
+    --surface: #fbf8f2;
+    --surface-alt: #ece4d5;
+    --line: #dccfba;
+    --ink: #211a16;
+    --muted: #54493f;
+    --line-strong: #8f7d69;
+    --espresso: #3a2e26;
+    --umber: #3a2e26;
+    --sand: #e3b98f;
+    --accent: #9b4019;
+    --rust: #9b4019;
+    --copper: #9b4019;
+    --teal: #8f7d69;
+    --accent-soft: rgba(155, 64, 25, 0.10);
+    --teal-soft: rgba(143, 125, 105, 0.10);
+    --umber-soft: rgba(58, 46, 38, 0.08);
+    --font-display: 'Fraunces', Georgia, serif;
+    --font-body: 'Inter Tight', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  }
+  h1 em, h2 em, h3 em { font-style: italic; color: #9b4019; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); height: 100%; }
+
+  .deck-chrome {
+    position: fixed; top: 0; left: 0; right: 0; height: 52px;
+    background: var(--surface-alt); border-bottom: 1.5px solid var(--line-strong);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 20px; z-index: 40; gap: 12px;
+  }
+  .chrome-left { display: flex; align-items: center; gap: 14px; min-width: 0; }
+  .chrome-brand { font: 700 0.95rem/1.1 var(--font-display); color: var(--espresso); white-space: nowrap; }
+  .chrome-links { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chrome-links a {
+    font: 600 12px/1 var(--font-body); color: var(--muted); text-decoration: none;
+    padding: 5px 9px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface);
+  }
+  .chrome-links a:hover { color: var(--accent); border-color: var(--accent); }
+  .chrome-controls { display: flex; align-items: center; gap: 8px; }
+  .btn {
+    border: 1.5px solid var(--line-strong); background: var(--surface); color: var(--espresso);
+    font: 600 12px/1 var(--font-body); padding: 7px 11px; border-radius: 7px; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 5px;
+  }
+  .btn:hover { border-color: var(--accent); color: var(--accent); }
+  .btn.active { background: var(--espresso); color: var(--bg); border-color: var(--espresso); }
+  .slide-counter { font: 600 12px/1 var(--font-mono); color: var(--espresso); padding: 0 6px; min-width: 68px; text-align: center; }
+  .progress-track { position: fixed; top: 52px; left: 0; right: 0; height: 3px; background: var(--line); z-index: 40; }
+  .progress-fill { height: 100%; background: var(--accent); width: 7.69%; transition: width 180ms ease; }
+
+  .stage { padding: 68px 24px 24px; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .slide {
+    display: none; width: 100%; max-width: 1200px; min-height: 620px;
+    background: var(--surface); border: 1.5px solid var(--line-strong); border-top: 5px solid var(--accent);
+    border-radius: 12px; padding: 28px 34px 24px;
+    box-shadow: 0 10px 30px rgba(33, 26, 22, 0.06);
+    flex-direction: column; justify-content: space-between; gap: 16px;
+  }
+  .slide.active { display: flex; }
+  .slide-head {
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 16px;
+    border-bottom: 1px solid var(--line); padding-bottom: 12px;
+  }
+  .eyebrow { font: 700 11px/1.2 var(--font-mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--copper); margin: 0 0 5px; }
+  .slide h1, .slide h2 { margin: 0; font-family: var(--font-display); color: var(--espresso); line-height: 1.18; }
+  .slide h1 { font-size: clamp(1.75rem, 2.8vw, 2.35rem); }
+  .slide h2 { font-size: clamp(1.35rem, 2.1vw, 1.75rem); }
+  .dek { margin: 6px 0 0; color: var(--muted); font-size: 0.96rem; line-height: 1.45; max-width: 78ch; }
+  .limit-pill {
+    font: 700 11px/1 var(--font-mono); text-transform: uppercase; padding: 6px 10px;
+    border-radius: 999px; border: 1.5px solid var(--teal); background: var(--teal-soft);
+    color: var(--espresso); white-space: nowrap;
+  }
+  .limit-pill--copper { border-color: var(--copper); background: var(--accent-soft); color: var(--copper); }
+
+  .grid-2 { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 20px; align-items: start; flex: 1; }
+  .grid-2-eq { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: stretch; flex: 1; }
+  .card { background: var(--bg); border: 1px solid var(--line); border-radius: 9px; padding: 14px 16px; }
+  .card--accent { border-left: 4px solid var(--accent); }
+  .card--teal { border-left: 4px solid var(--teal); }
+  .card h3 { margin: 0 0 6px; font: 700 0.96rem/1.25 var(--font-display); color: var(--espresso); }
+  .card p, .card li { margin: 0; font-size: 0.9rem; line-height: 1.5; color: var(--ink); }
+  .card ul { margin: 6px 0 0; padding-left: 18px; }
+  .card li + li { margin-top: 4px; }
+
+  .kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .kpi { background: var(--surface-alt); border: 1px solid var(--line-strong); border-radius: 8px; padding: 10px 12px; }
+  .kpi span { display: block; font: 600 10.5px/1.2 var(--font-mono); text-transform: uppercase; color: var(--muted); }
+  .kpi strong { display: block; margin-top: 4px; font: 700 1.2rem/1.15 var(--font-mono); color: var(--espresso); }
+  .kpi strong.copper { color: var(--copper); }
+
+  .visual-box {
+    background: var(--surface-alt); border: 1.5px solid var(--line-strong);
+    border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .visual-box svg { width: 100%; height: auto; display: block; background: #fbf8f2; border: 1px solid var(--line); border-radius: 6px; }
+  .slide-foot {
+    display: flex; justify-content: space-between; align-items: center;
+    border-top: 1px solid var(--line); padding-top: 10px;
+    font: 500 11.5px/1.2 var(--font-mono); color: var(--muted);
+  }
+
+  .overview-overlay {
+    display: none; position: fixed; inset: 55px 0 0 0;
+    background: rgba(244, 237, 225, 0.97); z-index: 35; padding: 24px; overflow-y: auto;
+  }
+  .overview-overlay.open { display: block; }
+  .overview-grid { max-width: 1240px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+  .ov-card {
+    background: var(--surface); border: 1.5px solid var(--line-strong); border-radius: 9px;
+    padding: 12px 14px; cursor: pointer; text-align: left;
+  }
+  .ov-card:hover, .ov-card.current { border-color: var(--accent); box-shadow: 0 4px 12px rgba(155, 64, 25, 0.14); }
+  .ov-card small { font: 700 10.5px/1 var(--font-mono); color: var(--copper); text-transform: uppercase; }
+  .ov-card h4 { margin: 5px 0 4px; font: 700 0.95rem/1.25 var(--font-display); color: var(--espresso); }
+  .ov-card p { margin: 0; font-size: 0.8rem; color: var(--muted); }
+
+  .notes-drawer {
+    display: none; position: fixed; left: 20px; right: 20px; bottom: 14px;
+    max-width: 1200px; margin: 0 auto; background: var(--espresso); color: var(--bg);
+    border-radius: 10px; padding: 14px 18px; z-index: 45; box-shadow: 0 10px 30px rgba(0,0,0,0.28);
+  }
+  .notes-drawer.open { display: block; }
+  .notes-drawer header {
+    display: flex; justify-content: space-between; align-items: center;
+    font: 700 11px/1 var(--font-mono); text-transform: uppercase; color: #f4ede1; margin-bottom: 6px;
+  }
+  .notes-drawer p { margin: 0; font-size: 0.9rem; line-height: 1.5; }
+
+  @media (max-width: 900px) {
+    .grid-2, .grid-2-eq { grid-template-columns: 1fr; }
+    .slide { padding: 18px; min-height: auto; }
+  }
+  @media print {
+    @page { size: landscape; margin: 0.4in; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    html, body { background: #fbf8f2; height: auto; }
+    .deck-chrome, .progress-track, .overview-overlay, .notes-drawer { display: none !important; }
+    .stage { padding: 0; display: block; min-height: 0; }
+    .slide {
+      display: flex !important; box-shadow: none; border: 1.5px solid #8f7d69;
+      min-height: 6.7in; max-width: none; margin: 0;
+      break-inside: avoid; page-break-inside: avoid; page-break-after: always; break-after: page;
+    }
+    .slide:last-child { page-break-after: auto; break-after: auto; }
+  }
+</style>
+</head>
+<body>
+
+<header class="deck-chrome">
+  <div class="chrome-left">
+    <span class="chrome-brand">Conference Deck &middot; JAX ML Scaling Book</span>
+    <nav class="chrome-links" aria-label="Course pages">
+      <a href="learn.html">Workbench</a>
+      <a href="whitepaper.html">Whitepaper</a>
+      <a href="studio.html">Studio</a>
+    </nav>
+  </div>
+  <div class="chrome-controls">
+    <button type="button" class="btn" id="btn-prev" title="Previous (ArrowLeft)">&larr; Prev</button>
+    <span class="slide-counter" id="slide-counter">1 / 13</span>
+    <button type="button" class="btn" id="btn-next" title="Next (ArrowRight / Space)">Next &rarr;</button>
+    <button type="button" class="btn" id="btn-grid" title="Deck Map (G)">Map (G)</button>
+    <button type="button" class="btn" id="btn-notes" title="Speaker Notes (N)">Notes (N)</button>
+    <button type="button" class="btn" onclick="window.print()">Print / Save PDF</button>
+  </div>
+</header>
+<div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+
+<main class="stage">
+
+  <!-- 1: TITLE -->
+  <section class="slide active" data-title="First-Principles Scaling Laws Govern Every Cluster" data-notes="Opening frame: accelerators multiply faster than memory and network wires can feed them.">
+    <div class="slide-head">
+      <div>
+        <p class="eyebrow">JAX ML Scaling Book &middot; Grounded Briefing</p>
+        <h1>First-Principles Scaling Laws Govern Every Modern <em>Training and Serving Cluster</em></h1>
+        <p class="dek">Why do most cluster slowdowns come from waiting on bytes, links, or host barriers rather than running out of math speed?</p>
+      </div>
+      <span class="limit-pill limit-pill--copper">12 Verified Labs</span>
+    </div>
+    <div class="grid-2">
+      <div class="card card--accent">
+        <h3>Four Physical Constraints Behind Every Surprise</h3>
+        <p>Modern accelerators multiply numbers far faster than memory and network wires can feed them. Every slowdown in <code>docs/WHITEPAPER.md</code> reduces to:</p>
+        <ul>
+          <li><strong>Byte Movement (<code>waiting_or_movement</code>):</strong> Memory wires and cross-box cables stall math units.</li>
+          <li><strong>Hard Capacity &amp; Precision (<code>boundary_constraint</code>):</strong> AdamW multiplies state 8x; 8-bit outliers erase normal weights.</li>
+          <li><strong>Host Barriers (<code>feedback_or_delay</code>):</strong> Per-step Python syncs drain device queues.</li>
+          <li><strong>Proxy Traps (<code>incentive_or_proxy_gap</code>):</strong> Chasing raw chip busyness lowers true useful progress.</li>
+        </ul>
+      </div>
+      <div class="visual-box">
+        <svg viewBox="0 0 500 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="2.5D isometric cluster stack">
+          <polygon points="250,35 455,135 250,235 45,135" fill="#ece4d5" stroke="#dccfba" stroke-width="1.5"/>
+          <polygon points="95,155 180,198 180,138 95,95" fill="#ebe3d6" stroke="#211a16" stroke-width="1.6"/>
+          <polygon points="180,198 245,165 245,105 180,138" fill="#ddd3c4" stroke="#211a16" stroke-width="1.6"/>
+          <polygon points="160,62 245,105 180,138 95,95" fill="#fbf8f2" stroke="#211a16" stroke-width="1.6"/>
+          <polygon points="255,155 340,198 340,120 255,77" fill="#ebe3d6" stroke="#9b4019" stroke-width="2"/>
+          <polygon points="340,198 405,165 405,87 340,120" fill="#ddd3c4" stroke="#9b4019" stroke-width="2"/>
+          <polygon points="320,44 405,87 340,120 255,77" fill="#e3b98f" stroke="#9b4019" stroke-width="2"/>
+          <text x="170" y="222" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" fill="#211a16">Memory &amp; Links</text>
+          <text x="330" y="222" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" fill="#9b4019" font-weight="700">Math Units (Waiting)</text>
+        </svg>
+      </div>
+    </div>
+    <div class="slide-foot">
+      <span>Source: <code>docs/DECK.md</code> &middot; <code>data/exports/lab-verification-results.json</code></span>
+      <span>1 / 13</span>
+    </div>
+  </section>
+
+  <!-- 2: Lab 01 -->
+  <section class="slide" data-title="Upgrading Peak Math Fails Below the Byte-Movement Knee" data-notes="Lab 01: Ridge point is 166.3 ops/byte. Batch 1 gets 1.0x speedup; Batch 512 gets 2.0x.">
+    <div class="slide-head">
+      <div>
+        <p class="eyebrow">Byte-Movement Roofline &middot; Lab 01</p>
+        <h2>Why Upgrading Peak Math Fails Until Batch Size Crosses the Byte-Movement Knee</h2>
+        <p class="dek">Speed is bounded by <code>max(F / C, B_bytes / W)</code>; arithmetic intensity must exceed <code>I* = C / W</code> before math speed matters.</p>
+      </div>
+      <span class="limit-pill limit-pill--copper">waiting_or_movement</span>
+    </div>
+    <div class="grid-2">
+      <div class="card card--accent">
+        <h3>Core Mechanism &amp; Verified Numbers</h3>
+        <p>Every weight copied from main memory into the on-chip workspace must be reused enough times to pay for its trip across the memory wire.</p>
+        <div class="kpi-row" style="margin-top:12px;">
+          <div class="kpi"><span>Balance Point I*</span><strong>166.3 ops/B</strong></div>
+          <div class="kpi"><span>Batch 1 (12.16 us)</span><strong class="copper">1.0x speedup</strong></div>
+          <div class="kpi"><span>Batch 512 (37.43 us)</span><strong>2.0x speedup</strong></div>
+        </div>
+        <p style="margin-top:12px;"><strong>Action:</strong> Never upgrade peak compute for a bandwidth-bound workload; shrink bytes moved or raise batch size.</p>
+      </div>
+      <div class="visual-box">
+        <svg viewBox="0 0 500 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Roofline knee chart">
+          <rect x="55" y="25" width="415" height="180" fill="#fbf8f2" stroke="#dccfba"/>
+          <line x1="55" y1="205" x2="470" y2="205" stroke="#211a16" stroke-width="1.5"/>
+          <line x1="55" y1="25" x2="55" y2="205" stroke="#211a16" stroke-width="1.5"/>
+          <line x1="295" y1="25" x2="295" y2="205" stroke="#9b4019" stroke-width="1.5" stroke-dasharray="5,4"/>
+          <polyline points="65,175 160,175 235,140 295,80 450,80" fill="none" stroke="#9b4019" stroke-width="3"/>
+          <circle cx="95" cy="175" r="5" fill="#3a2e26"/>
+          <text x="105" y="165" font-family="JetBrains Mono, monospace" font-size="10.5" fill="#3a2e26">B=1: 1.0x</text>
+          <circle cx="400" cy="80" r="5.5" fill="#9b4019"/>
+          <text x="395" y="65" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" fill="#9b4019" font-weight="700">B=512: 2.0x</text>
+          <text x="295" y="226" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" fill="#9b4019">I* = 166.3 ops/byte</text>
+        </svg>
+      </div>
+    </div>
+    <div class="slide-foot"><span>Lab 01 &middot; Roofline Balance</span><span>2 / 13</span></div>
+  </section>
+
+  <!-- 3: Lab 02 -->
+  <section class="slide" data-title="Crossing Between Servers Slows Team Updates Ninefold" data-notes="Lab 02: Intra-node 450 GB/s vs inter-node 50 GB/s causes a 9.0x collective slowdown.">
+    <div class="slide-head">
+      <div>
+        <p class="eyebrow">Link Hierarchy Cliff &middot; Lab 02</p>
+        <h2>Why Crossing Between Servers Slows Team Updates Ninefold</h2>
+        <p class="dek">Intra-node links (<code>450 GB/s</code>) are nearly an order of magnitude faster than inter-node scale-out links (<code>50 GB/s</code>).</p>
+      </div>
+      <span class="limit-pill limit-pill--copper">waiting_or_movement</span>
+    </div>
+    <div class="grid-2">
+      <div class="card card--accent">
+        <h3>Local Wires vs. Scale-Out Cables</h3>
+        <p>Moving an identical 8-way width-split <code>AllReduce</code> from local server wires onto cross-box cables inflates communication <strong><code>9.0x</code></strong> and starves math units.</p>
+        <div class="kpi-row" style="margin-top:12px;">
+          <div class="kpi"><span>Local (450 GB/s)</span><strong>0.261 ms (65.1%)</strong></div>
+          <div class="kpi"><span>Cross-Box (50 GB/s)</span><strong class="copper">2.349 ms (17.2%)</strong></div>
+        </div>
+        <p style="margin-top:12px;"><strong>Action:</strong> Pin high-frequency collectives to intra-node NVLink or TPU torus links.</p>
+      </div>
+      <div class="visual-box">
+        <svg viewBox="0 0 500 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="2.5D server boxes and 9x slowdown bars">
+          <rect x="25" y="30" width="450" height="80" rx="6" fill="#f4ede1" stroke="#dccfba"/>
+          <text x="40" y="55" font-family="Inter Tight, sans-serif" font-size="12" font-weight="600" fill="#211a16">Intra-Node (450 GB/s) &mdash; 65.1% Useful Math Share</text>
+          <rect x="40" y="68" width="45" height="22" rx="3" fill="#3a2e26"/>
+          <text x="95" y="84" font-family="JetBrains Mono, monospace" font-size="11" fill="#3a2e26" font-weight="700">0.261 ms</text>
+          <rect x="25" y="130" width="450" height="90" rx="6" fill="#f4ede1" stroke="#9b4019"/>
+          <text x="40" y="155" font-family="Inter Tight, sans-serif" font-size="12" font-weight="600" fill="#9b4019">Inter-Node (50 GB/s) &mdash; 17.2% Useful Math Share</text>
+          <rect x="40" y="168" width="405" height="22" rx="3" fill="#9b4019"/>
+          <text x="40" y="206" font-family="JetBrains Mono, monospace" font-size="11" fill="#9b4019" font-weight="700">2.349 ms (9.0x collective slowdown)</text>
+        </svg>
+      </div>
+    </div>
+    <div class="slide-foot"><span>Lab 02 &middot; Link Hierarchy</span><span>3 / 13</span></div>
+  </section>
+
+  <!-- 4: Lab 03 -->
+  <section class="slide" data-title="Splitting the Inner Matrix Axis Forces Cross-Chip Sums" data-notes="Lab 03: Outer split = 0.0 MB; ReduceScatter = 58.72 MB; AllReduce = 117.44 MB.">
+    <div class="slide-head">
+      <div>
+        <p class="eyebrow">Collective Geometry &middot; Lab 03</p>
+        <h2>Why Splitting the Inner Matrix Axis Forces Cross-Chip Sums</h2>
+        <p class="dek">Splitting an outer axis needs zero cross-chip communication; splitting a shared inner contracting axis forces partial sums to merge.</p>
+      </div>
+      <span class="limit-pill limit-pill--copper">waiting_or_movement</span>
+    </div>
+    <div class="grid-2-eq">
+      <div class="card card--teal">
+        <h3>Outer vs. Inner Split Traffic</h3>
+        <ul>
+          <li><strong>Outer Split:</strong> <code>0.0 MB</code> moved across chips.</li>
+          <li><strong>Inner <code>ReduceScatter</code>:</strong> <code>58.72 MB</code> moved (<code>293.6 us</code>).</li>
+          <li><strong>Inner <code>AllReduce</code>:</strong> <code>117.44 MB</code> moved (<code>587.2 us</code>, exactly <strong><code>2.0x</code></strong> <code>ReduceScatter</code>).</li>
+        </ul>
+        <p style="margin-top:12px;"><strong>Action:</strong> Prefer <code>ReduceScatter + AllGather</code> over full <code>AllReduce</code> whenever activations can stay split.</p>
+      </div>
+      <div class="visual-box">
+        <svg viewBox="0 0 500 240" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Collective traffic comparison">
+          <text x="35" y="45" font-family="Inter Tight, sans-serif" font-size="12.5" font-weight="600" fill="#211a16">Outer Axis Split</text>
+          <rect x="35" y="55" width="4" height="24" fill="#3a2e26"/>
+          <text x="48" y="72" font-family="JetBrains Mono, monospace" font-size="11" fill="#3a2e26">0.0 MB (0.0 us)</text>
+          <text x="35" y="115" font-family="Inter Tight, sans-serif" font-size="12.5" font-weight="600" fill="#211a16">Inner ReduceScatter</text>
+          <rect x="35" y="125" width="180" height="24" rx="3" fill="#8f7d69"/>
+          <text x="225" y="142" font-family="JetBrains Mono, monospace" font-size="11" fill="#54493f">58.72 MB (293.6 us)</text>
+          <text x="35" y="185" font-family="Inter Tight, sans-serif" font-size="12.5" font-weight="600" fill="#9b4019">Inner AllReduce (2.0x)</text>
+          <rect x="35" y="195" width="360" height="24" rx="3" fill="#9b4019"/>
+          <text x="405" y="212" font-family="JetBrains Mono, monospace" font-size="11" fill="#9b4019" font-weight="700">117.44 MB</text>
+        </svg>
+      </div>
+    </div>
+    <div class="slide-foot"><span>Lab 03 &middot; Inner vs. Outer Axis</span><span>4 / 13</span></div>
+  </section>
+
+  <!-- 5: Lab 04 -->
+  <section class="slide" data-title="Training Memory Costs Eight Times More Than Model Weights" data-notes="Lab 04: 70B 16-bit weights = 140 GB, AdamW static = 1,120 GB (8x), un-checkpointed activations = 730.1 GB vs 42.9 GB.">
+    <div class="slide-head">
+      <div>
+        <p class="eyebrow">Memory Capacity Ceiling &middot; Lab 04</p>
+        <h2>Why Training Memory Costs Eight Times More Than Model Weights</h2>
+        <p class="dek">Mixed-precision AdamW stores master weights, gradients, and two moments alongside activations.</p>
+      </div>
+      <span class="limit-pill">boundary_constraint</span>
+    </div>
+    <div class="grid-2">
+      <div class="card card--accent">
+        <h3>Plan Around 16–18 Bytes/Param, Not 2 Bytes</h3>
+        <div class="kpi-row">
+          <div class="kpi"><span>70B 16-bit Weights</span><strong>140.0 GB</strong></div>
+          <div class="kpi"><span>AdamW Static (8.0x)</span><strong class="copper">1,120.0 GB</strong></div>
+          <div class="kpi"><span>Ckpt Activations (17x cut)</span><strong>42.9 GB</strong></div>
+          <div class="kpi"><span>64-Way FSDP / Chip</span><strong>18.17 GB</strong></div>
+        </div>
+        <p style="margin-top:12px;">Un-checkpointed activations add <code>730.1 GB</code>. Activation checkpointing cuts them <strong><code>17.0x</code></strong> to <code>42.9 GB</code>, and 64-way sharding fits the 70B model into <code>18.17 GB</code> per chip.</p>
+      </div>
+      <div class="visual-box">
+        <svg viewBox="0 0 500 240" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="2.5D isometric memory stack">
+          <polygon points="250,35 455,130 250,225 45,130" fill="#ece4d5" stroke="#dccfba"/>
+          <!-- Weights (small) -->
+          <polygon points="75,155 125,180 125,155 75,130" fill="#ebe3d6" stroke="#211a16" stroke-width="1.5"/>
+          <polygon points="125,180 165,160 165,135 125,155" fill="#ddd3c4" stroke="#211a16" stroke-width="1.5"/>
+          <polygon points="115,110 165,135 125,155 75,130" fill="#fbf8f2" stroke="#211a16" stroke-width="1.5"/>
+          <text x="120" y="200" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" fill="#211a16">140 GB</text>
+          <!-- AdamW 8x (tall rust) -->
+          <polygon points="205,155 265,185 265,65 205,35" fill="#ebe3d6" stroke="#9b4019" stroke-width="1.8"/>
+          <polygon points="265,185 315,160 315,40 265,65" fill="#ddd3c4" stroke="#9b4019" stroke-width="1.8"/>
+          <polygon points="255,10 315,40 265,65 205,35" fill="#e3b98f" stroke="#9b4019" stroke-width="1.8"/>
+          <text x="260" y="205" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" fill="#9b4019" font-weight="700">1,120 GB (8.0x)</text>
+          <!-- FSDP per chip (tiny) -->
+          <polygon points="365,155 405,175 405,165 365,145" fill="#ebe3d6" stroke="#211a16" stroke-width="1.5"/>
+          <polygon points="405,175 435,160 435,150 405,165" fill="#ddd3c4" stroke="#211a16" stroke-width="1.5"/>
+          <polygon points="395,130 435,150 405,165 365,145" fill="#fbf8f2" stroke="#211a16" stroke-width="1.5"/>
+          <text x="400" y="198" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" fill="#3a2e26" font-weight="700">18.17 GB/chip</text>
+        </svg>
+      </div>
+    </div>
+    <div class="slide-foot"><span>Lab 04 &middot; Training State Multiplier</span><span>5 / 13</span></div>
+  </section>
+
+  <!-- 6: Lab 05 -->
+  <section class="slide" data-title="Combining Local Width Splits with Sharded Data Beats Pure Width or Pipelines" data-notes="Lab 05: Hybrid 8-way TP x 8-way FSDP achieves 91.8% useful math share, 14.22x faster than pure 64-way TP.">
+    <div class="slide-head">
+      <div>
+        <p class="eyebrow">Hybrid 4D Parallelism &middot; Lab 05</p>
+        <h2>Why Combining Local Width Splits with Sharded Data Beats Pure Width or Pipelines</h2>
+        <p class="dek">Pure width splitting saturates slow links, while small-microbatch pipelines suffer idle bubbles.</p>
+      </div>
+      <span class="limit-pill limit-pill--copper">waiting_or_movement</span>
+    </div>
+    <div class="grid-2-eq">
+      <div class="card card--accent">
+        <h3>64-Chip Strategy Comparison</h3>
+        <ul>
+          <li><strong>Pure 64-way TP:</strong> Saturates cross-box cables &rarr; <code>6.5%</code> useful math share.</li>
+          <li><strong>8-stage PP (M=8):</strong> Loses <code>46.7%</code> to idle bubbles &rarr; <code>45.2%</code> useful math share.</li>
+          <li><strong>Hybrid 8-way TP &times; 8-way FSDP:</strong> Reaches <strong><code>91.8%</code> useful math share</strong> (<strong><code>14.22x</code></strong> speedup over pure TP).</li>
+        </ul>
+        <p style="margin-top:12px;"><strong>Action:</strong> Combine local TP with inter-node FSDP and large-microbatch PP rather than maxing out one axis.</p>
+      </div>
+      <div class="visual-box">
+        <svg viewBox="0 0 500 240" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="64-chip useful math share bars">
+          <text x="30" y="45" font-family="Inter Tight, sans-serif" font-size="12" font-weight="600" fill="#211a16">Pure 64-Way TP</text>
+          <rect x="30" y="55" width="26" height="24" rx="3" fill="#9b4019"/>
+          <text x="66" y="72" font-family="JetBrains Mono, monospace" font-size="11" fill="#9b4019" font-weight="700">6.5%</text>
+          <text x="30" y="115" font-family="Inter Tight, sans-serif" font-size="12" font-weight="600" fill="#211a16">8-Stage Pipeline (M=8)</text>
+          <rect x="30" y="125" width="180" height="24" rx="3" fill="#8f7d69"/>
+          <text x="218" y="142" font-family="JetBrains Mono, monospace" font-size="11" fill="#54493f">45.2% (46.7% bubble)</text>
+          <text x="30" y="185" font-family="Inter Tight, sans-serif" font-size="12" font-weight="600" fill="#3a2e26">Hybrid 8-TP x 8-FSDP</text>
+          <rect x="30" y="195" width="367" height="24" rx="3" fill="#3a2e26"/>
+          <text x="405" y="212" font-family="JetBrains Mono, monospace" font-size="11" fill="#3a2e26" font-weight="700">91.8% (14.22x)</text>
+        </svg>
+      </div>
+    </div>
+    <div class="slide-foot"><span>Lab 05 &middot; 64-Chip Topology Mapping</span><span>6 / 13</span></div>
+  </section>
+
+  <!-- 7: Lab 06 -->
+  <section class="slide" data-title="Reading a Prompt Uses Full Math Speed While Replies Wait on Memory" data-notes="Lab 06: 70B batch-1 1-step decode = 10.45 ms; verifying 5 drafted steps = 11.25 ms total; accepting 3.5 steps = 3.21 ms/step (3.25x).">
+    <div class="slide-head">
+      <div>
+        <p class="eyebrow">Prefill vs. Decode Asymmetry &middot; Lab 06</p>
+        <h2>Why Reading a Prompt Uses Full Math Speed While Word-by-Word Replies Wait on Memory</h2>
+        <p class="dek">Prompt prefill saturates math units, whereas step-by-step decoding is stalled on weight reads and has free math headroom.</p>
+      </div>
+      <span class="limit-pill limit-pill--copper">waiting_or_movement</span>
+    </div>
+    <div class="grid-2-eq">
+      <div class="card card--accent">
+        <h3>Parallel Draft Verification</h3>
+        <p>At batch 1 on a 70B 16-bit model, verifying 5 drafted steps in parallel takes the exact same <code>10.45 ms</code> target weight read as 1 step (<code>11.25 ms</code> total with drafting).</p>
+        <div class="kpi-row" style="margin-top:12px;">
+          <div class="kpi"><span>1-Step Decode</span><strong class="copper">10.45 ms</strong></div>
+          <div class="kpi"><span>5-Draft Verify (3.5 acc)</span><strong>3.21 ms/step</strong></div>
+          <div class="kpi"><span>Net Speedup</span><strong>3.25x</strong></div>
+        </div>
+        <p style="margin-top:12px;"><strong>Action:</strong> Use parallel draft verification, 8-bit weight rounding, and separate prefill/decode pools.</p>
+      </div>
+      <div class="visual-box">
+        <svg viewBox="0 0 500 240" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="1-step vs 5-draft verification latency">
+          <text x="30" y="55" font-family="Inter Tight, sans-serif" font-size="12.5" font-weight="600" fill="#9b4019">Standard 1-Step Decode</text>
+          <rect x="30" y="65" width="360" height="28" rx="4" fill="#9b4019"/>
+          <text x="398" y="84" font-family="JetBrains Mono, monospace" font-size="11" fill="#9b4019" font-weight="700">10.45 ms / step</text>
+          <text x="30" y="135" font-family="Inter Tight, sans-serif" font-size="12.5" font-weight="600" fill="#3a2e26">5-Draft Parallel Verify (3.5 accepted)</text>
+          <rect x="30" y="145" width="110" height="28" rx="4" fill="#3a2e26"/>
+          <text x="150" y="164" font-family="JetBrains Mono, monospace" font-size="11" fill="#3a2e26" font-weight="700">3.21 ms / step (3.25x faster)</text>
+        </svg>
+      </div>
+    </div>
+    <div class="slide-foot"><span>Lab 06 &middot; Speculative Draft Verification</span><span>7 / 13</span></div>
+  </section>
+
+  <!-- 8: Lab 07 -->
+  <section class="slide" data-title="Compiling the Whole Graph Eliminates Host Wait Stalls" data-notes="Lab 07: 100 steps eager sync = 2,720.0 ms (44.1% util) vs JIT-fused async = 1,417.0 ms (84.7% util, 1.92x).">
+    <div class="slide-head">
+      <div>
+        <p class="eyebrow">Host Barrier Elimination &middot; Lab 07</p>
+        <h2>Why Compiling the Whole Graph Eliminates Host Wait Stalls</h2>
+        <p class="dek">Per-step Python host syncs drain device queues, while unfused ops round-trip through slow memory.</p>
+      </div>
+      <span class="limit-pill">feedback_or_delay</span>
+    </div>
+    <div class="grid-2-eq">
+      <div class="card card--teal">
+        <h3>100-Step Execution Timeline</h3>
+        <div class="kpi-row">
+          <div class="kpi"><span>Eager + Host Sync</span><strong class="copper">2,720.0 ms (44.1%)</strong></div>
+          <div class="kpi"><span>JIT-Fused + Async</span><strong>1,417.0 ms (84.7%)</strong></div>
+          <div class="kpi"><span>Speedup</span><strong>1.92x</strong></div>
+        </div>
+        <p style="margin-top:12px;"><strong>Action:</strong> Keep host logging out of hot loops and compile whole-graph fused schedules with overlapped collectives.</p>
+      </div>
+      <div class="visual-box">
+        <svg viewBox="0 0 500 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Eager vs JIT-fused timeline">
+          <text x="30" y="50" font-family="Inter Tight, sans-serif" font-size="12" font-weight="600" fill="#9b4019">Eager Sync (44.1% Util)</text>
+          <rect x="30" y="60" width="380" height="26" rx="4" fill="#9b4019"/>
+          <text x="30" y="102" font-family="JetBrains Mono, monospace" font-size="11" fill="#9b4019">2,720.0 ms (host barriers drain queue)</text>
+          <text x="30" y="140" font-family="Inter Tight, sans-serif" font-size="12" font-weight="600" fill="#3a2e26">Whole-Graph JIT + 80% Overlap (84.7% Util)</text>
+          <rect x="30" y="150" width="198" height="26" rx="4" fill="#3a2e26"/>
+          <text x="236" y="168" font-family="JetBrains Mono, monospace" font-size="11" fill="#3a2e26" font-weight="700">1,417.0 ms (1.92x)</text>
+        </svg>
+      </div>
+    </div>
+    <div class="slide-foot"><span>Lab 07 &middot; Whole-Graph Dispatch</span><span>8 / 13</span></div>
+  </section>
+
+  <!-- 9: Lab 08 -->
+  <section class="slide" data-title="Raw Hardware Utilization Can Rise While True Progress Falls" data-notes="Lab 08: Plan A raises HFU to 59.2% while dropping useful math share to 44.4%. Plan B hits 80.6% useful math share.">
+    <div class="slide-head">
+      <div>
+        <p class="eyebrow">Metric Alignment &middot; Lab 08</p>
+        <h2>Why Raw Hardware Utilization Can Rise While True Training Progress Falls</h2>
+        <p class="dek">HFU counts wasted recomputation and padding, while useful math share counts only useful model math.</p>
+      </div>
+      <span class="limit-pill limit-pill--copper">incentive_or_proxy_gap</span>
+    </div>
+    <div class="grid-2-eq">
+      <div class="card card--accent">
+        <h3>Plan A (Proxy Trap) vs. Plan B (Real Fix)</h3>
+        <ul>
+          <li><strong>Baseline:</strong> <code>100.0 ms</code> step &rarr; <code>50.0%</code> useful math share.</li>
+          <li><strong>Plan A:</strong> 5x faster 5 ms norm + extra recompute &rarr; HFU rises to <code>59.2%</code>, but useful math share <strong>drops to <code>44.4%</code></strong>.</li>
+          <li><strong>Plan B:</strong> Hide <code>35 ms</code> collective + <code>10 ms</code> input stall &rarr; <strong><code>80.6%</code> useful math share (<code>62.0 ms</code>, <code>1.61x</code> speedup)</strong>.</li>
+        </ul>
+      </div>
+      <div class="visual-box">
+        <svg viewBox="0 0 500 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="HFU proxy trap vs Plan B">
+          <text x="30" y="45" font-family="Inter Tight, sans-serif" font-size="12" fill="#211a16">Baseline (100 ms)</text>
+          <rect x="30" y="53" width="200" height="22" rx="3" fill="#8f7d69"/>
+          <text x="238" y="69" font-family="JetBrains Mono, monospace" font-size="11" fill="#54493f">50.0% useful</text>
+          <text x="30" y="105" font-family="Inter Tight, sans-serif" font-size="12" font-weight="600" fill="#9b4019">Plan A (HFU = 59.2%)</text>
+          <rect x="30" y="113" width="178" height="22" rx="3" fill="#9b4019"/>
+          <text x="216" y="129" font-family="JetBrains Mono, monospace" font-size="11" fill="#9b4019" font-weight="700">44.4% useful (Trap)</text>
+          <text x="30" y="165" font-family="Inter Tight, sans-serif" font-size="12" font-weight="600" fill="#3a2e26">Plan B (62.0 ms, 1.61x)</text>
+          <rect x="30" y="173" width="322" height="22" rx="3" fill="#3a2e26"/>
+          <text x="360" y="189" font-family="JetBrains Mono, monospace" font-size="11" fill="#3a2e26" font-weight="700">80.6% useful</text>
+        </svg>
+      </div>
+    </div>
+    <div class="slide-foot"><span>Lab 08 &middot; Useful Math Share vs. HFU</span><span>9 / 13</span></div>
+  </section>
+
+  <!-- 10: Lab 09 -->
+  <section class="slide" data-title="One Overloaded Expert Stalls Every GPU at the Barrier" data-notes="Lab 09: Sending 3,584 items (3.5x avg) to one hot GPU stretches step time 2.80x (640.8 us to 1,792.8 us).">
+    <div class="slide-head">
+      <div>
+        <p class="eyebrow">Sparse Expert Stragglers &middot; Lab 09</p>
+        <h2>Why One Overloaded Expert Stalls Every GPU at the Barrier</h2>
+        <p class="dek">Synchronous <code>AllToAll</code> barriers wait for the single most overloaded expert GPU.</p>
+      </div>
+      <span class="limit-pill limit-pill--copper">waiting_or_movement</span>
+    </div>
+    <div class="grid-2-eq">
+      <div class="card card--accent">
+        <h3>Hot-Expert Barrier Slowdown</h3>
+        <p>Out of 8,192 items across 8 GPUs, sending <code>3,584</code> items (<code>3.5x</code> average) to one hot expert forces the other 7 GPUs to sit idle at the barrier.</p>
+        <div class="kpi-row" style="margin-top:12px;">
+          <div class="kpi"><span>Balanced Step</span><strong>640.8 us</strong></div>
+          <div class="kpi"><span>Skewed Step (3.5x hot)</span><strong class="copper">1,792.8 us (2.80x)</strong></div>
+          <div class="kpi"><span>Avg GPU Util</span><strong class="copper">28.6%</strong></div>
+        </div>
+      </div>
+      <div class="visual-box">
+        <svg viewBox="0 0 500 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="8-GPU sparse expert load skew">
+          <line x1="40" y1="180" x2="460" y2="180" stroke="#211a16" stroke-width="1.5"/>
+          <rect x="55" y="145" width="35" height="35" fill="#8f7d69"/><rect x="105" y="148" width="35" height="32" fill="#8f7d69"/>
+          <rect x="155" y="40" width="35" height="140" fill="#9b4019"/>
+          <rect x="205" y="145" width="35" height="35" fill="#8f7d69"/><rect x="255" y="150" width="35" height="30" fill="#8f7d69"/>
+          <rect x="305" y="146" width="35" height="34" fill="#8f7d69"/><rect x="355" y="148" width="35" height="32" fill="#8f7d69"/>
+          <rect x="405" y="145" width="35" height="35" fill="#8f7d69"/>
+          <line x1="40" y1="40" x2="460" y2="40" stroke="#9b4019" stroke-dasharray="5,4"/>
+          <text x="295" y="32" font-family="JetBrains Mono, monospace" font-size="11" fill="#9b4019" font-weight="700">Barrier waits for GPU 2 (3,584 items)</text>
+        </svg>
+      </div>
+    </div>
+    <div class="slide-foot"><span>Lab 09 &middot; Sparse Expert Routing</span><span>10 / 13</span></div>
+  </section>
+
+  <!-- 11: Lab 10 -->
+  <section class="slide" data-title="Pairing Early and Late Sequence Chunks Balances Causal Attention" data-notes="Lab 10: Contiguous splitting creates 6.99x skew; Zig-Zag hits 1.00x exact balance and 1.75x speedup.">
+    <div class="slide-head">
+      <div>
+        <p class="eyebrow">Causal Sequence Skew &middot; Lab 10</p>
+        <h2>Why Pairing Early and Late Sequence Chunks Balances Causal Attention</h2>
+        <p class="dek">Contiguous sequence splitting starves early GPUs because causal attention work grows quadratically toward the end.</p>
+      </div>
+      <span class="limit-pill limit-pill--copper">waiting_or_movement</span>
+    </div>
+    <div class="grid-2-eq">
+      <div class="card card--teal">
+        <h3>4,096 Positions Across 4 GPUs</h3>
+        <ul>
+          <li><strong>Contiguous Split:</strong> GPU 0 computes <code>524,800</code> pairs while GPU 3 computes <code>3,670,528</code> pairs (<strong><code>6.99x</code> skew</strong>).</li>
+          <li><strong>Zig-Zag Symmetric Pairing:</strong> Every GPU gets one early and one late chunk &rarr; <strong><code>1.00x</code> exact balance</strong> and <strong><code>1.75x</code> bottleneck speedup</strong>.</li>
+        </ul>
+      </div>
+      <div class="visual-box">
+        <svg viewBox="0 0 500 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Contiguous vs Zig-Zag causal balance">
+          <text x="30" y="45" font-family="Inter Tight, sans-serif" font-size="12" font-weight="600" fill="#9b4019">Contiguous: GPU 3 = 3,670,528 pairs (6.99x GPU 0)</text>
+          <rect x="30" y="55" width="52" height="20" fill="#8f7d69"/><rect x="30" y="80" width="360" height="20" fill="#9b4019"/>
+          <text x="30" y="135" font-family="Inter Tight, sans-serif" font-size="12" font-weight="600" fill="#3a2e26">Zig-Zag Pairing: 1.00x Exact Balance (1.75x speedup)</text>
+          <rect x="30" y="145" width="206" height="20" fill="#3a2e26"/><rect x="30" y="170" width="206" height="20" fill="#3a2e26"/>
+        </svg>
+      </div>
+    </div>
+    <div class="slide-foot"><span>Lab 10 &middot; Zig-Zag Context Parallelism</span><span>11 / 13</span></div>
+  </section>
+
+  <!-- 12: Lab 11 -->
+  <section class="slide" data-title="Small 32-Number Blocks Stop Outliers From Zeroing 8-Bit Weights" data-notes="Lab 11: Whole-array scaling zeroes 31.9% of normal values (MSE 0.04937); 32-element block cuts underflow to 11.5% and MSE 3.0x to 0.01646.">
+    <div class="slide-head">
+      <div>
+        <p class="eyebrow">8-Bit Dynamic-Range Cliff &middot; Lab 11</p>
+        <h2>Why Small 32-Number Blocks Stop Rare Outliers From Zeroing Out 8-Bit Weights</h2>
+        <p class="dek">Rare 100x outlier channels stretch whole-array 8-bit scales until normal values underflow to zero.</p>
+      </div>
+      <span class="limit-pill">boundary_constraint</span>
+    </div>
+    <div class="grid-2-eq">
+      <div class="card card--accent">
+        <h3>Isolate Outliers Locally</h3>
+        <div class="kpi-row">
+          <div class="kpi"><span>Whole-Array Underflow</span><strong class="copper">31.9% (MSE 0.04937)</strong></div>
+          <div class="kpi"><span>32-Block Underflow</span><strong>11.5% (MSE 0.01646)</strong></div>
+        </div>
+        <p style="margin-top:12px;">With 1% <code>100.0</code> outliers, 32-element block scaling cuts normal MSE <strong><code>3.0x</code></strong> and keeps 8-bit training accurate.</p>
+      </div>
+      <div class="visual-box">
+        <svg viewBox="0 0 500 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Whole-array vs 32-element block 8-bit underflow">
+          <text x="30" y="50" font-family="Inter Tight, sans-serif" font-size="12" font-weight="600" fill="#9b4019">Whole-Array 8-Bit Scaling</text>
+          <rect x="30" y="60" width="320" height="24" rx="3" fill="#9b4019"/>
+          <text x="358" y="77" font-family="JetBrains Mono, monospace" font-size="11" fill="#9b4019" font-weight="700">31.9% zeroed</text>
+          <text x="30" y="130" font-family="Inter Tight, sans-serif" font-size="12" font-weight="600" fill="#3a2e26">32-Element Block Scaling (3.0x lower MSE)</text>
+          <rect x="30" y="140" width="115" height="24" rx="3" fill="#3a2e26"/>
+          <text x="155" y="157" font-family="JetBrains Mono, monospace" font-size="11" fill="#3a2e26" font-weight="700">11.5% zeroed</text>
+        </svg>
+      </div>
+    </div>
+    <div class="slide-foot"><span>Lab 11 &middot; 8-Bit Block Scaling</span><span>12 / 13</span></div>
+  </section>
+
+  <!-- 13: Lab 12 -->
+  <section class="slide" data-title="Scratchpad Fusion and Bucketed Transfers Nearly Double Backward Speed" data-notes="Lab 12: Across 24 layers, fusion saves 25.2 ms and bucketed overlap saves 23.25 ms, cutting step time from 106.8 ms to 58.35 ms (1.83x).">
+    <div class="slide-head">
+      <div>
+        <p class="eyebrow">Fusion &amp; Async Bucketing &middot; Lab 12</p>
+        <h2>Why On-Chip Scratchpad Fusion and Bucketed Transfers Nearly Double Backward Speed</h2>
+        <p class="dek">On-chip scratchpad fusion removes repeated memory round-trips, and bucketed async collectives hide behind backward math.</p>
+      </div>
+      <span class="limit-pill limit-pill--copper">waiting_or_movement</span>
+    </div>
+    <div class="grid-2-eq">
+      <div class="card card--accent">
+        <h3>24-Layer Backward Pass Savings</h3>
+        <ul>
+          <li><strong>Unfused Baseline:</strong> <code>106.8 ms</code> per step.</li>
+          <li><strong>Scratchpad Fusion:</strong> Saves <code>25.2 ms</code> by keeping 4 elementwise ops on-chip.</li>
+          <li><strong>Bucketed Async Collectives:</strong> Saves <code>23.25 ms</code> by overlapping transfers.</li>
+          <li><strong>Combined Result:</strong> <strong><code>58.35 ms</code> (<code>1.83x</code> speedup)</strong>.</li>
+        </ul>
+      </div>
+      <div class="visual-box">
+        <svg viewBox="0 0 500 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Backward step time reduction">
+          <text x="30" y="50" font-family="Inter Tight, sans-serif" font-size="12" font-weight="600" fill="#9b4019">Unfused + Unbucketed</text>
+          <rect x="30" y="60" width="360" height="26" rx="3" fill="#9b4019"/>
+          <text x="398" y="78" font-family="JetBrains Mono, monospace" font-size="11" fill="#9b4019" font-weight="700">106.8 ms</text>
+          <text x="30" y="130" font-family="Inter Tight, sans-serif" font-size="12" font-weight="600" fill="#3a2e26">Fused + Bucketed Async (1.83x speedup)</text>
+          <rect x="30" y="140" width="197" height="26" rx="3" fill="#3a2e26"/>
+          <text x="235" y="158" font-family="JetBrains Mono, monospace" font-size="11" fill="#3a2e26" font-weight="700">58.35 ms</text>
+        </svg>
+      </div>
+    </div>
+    <div class="slide-foot">
+      <span>Gate: <code>draft_awaiting_meaning_review</code> (<code>claims_allowed: false</code>)</span>
+      <span>13 / 13</span>
+    </div>
+  </section>
+
+</main>
+
+<div class="overview-overlay" id="overview-overlay" aria-label="Deck map">
+  <div class="overview-grid" id="overview-grid"></div>
+</div>
+
+<aside class="notes-drawer" id="notes-drawer" aria-label="Speaker notes">
+  <header>
+    <span id="notes-title">Speaker Notes</span>
+    <button type="button" class="btn" id="btn-close-notes" style="padding:4px 8px;">Close (N)</button>
+  </header>
+  <p id="notes-body"></p>
+</aside>
+
+<script>
+(() => {
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const total = slides.length;
+  let current = 0;
+  const counterEl = document.getElementById('slide-counter');
+  const fillEl = document.getElementById('progress-fill');
+  const overviewOverlay = document.getElementById('overview-overlay');
+  const overviewGrid = document.getElementById('overview-grid');
+  const notesDrawer = document.getElementById('notes-drawer');
+  const notesTitle = document.getElementById('notes-title');
+  const notesBody = document.getElementById('notes-body');
+  const btnGrid = document.getElementById('btn-grid');
+  const btnNotes = document.getElementById('btn-notes');
+
+  function buildOverview() {
+    overviewGrid.innerHTML = '';
+    slides.forEach((s, idx) => {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'ov-card' + (idx === current ? ' current' : '');
+      const eyebrow = s.querySelector('.eyebrow')?.textContent || `Card ${idx + 1}`;
+      const title = s.dataset.title || `Card ${idx + 1}`;
+      const dek = s.querySelector('.dek')?.textContent || '';
+      card.innerHTML = `<small>${String(idx + 1).padStart(2, '0')} &middot; ${eyebrow.split('·')[0]}</small><h4>${title}</h4><p>${dek.slice(0, 95)}${dek.length > 95 ? '...' : ''}</p>`;
+      card.addEventListener('click', () => { goTo(idx); toggleGrid(false); });
+      overviewGrid.appendChild(card);
+    });
+  }
+
+  function goTo(index) {
+    current = Math.max(0, Math.min(total - 1, index));
+    slides.forEach((s, i) => s.classList.toggle('active', i === current));
+    counterEl.textContent = `${current + 1} / ${total}`;
+    fillEl.style.width = `${((current + 1) / total) * 100}%`;
+    notesTitle.textContent = `Speaker Notes · ${current + 1} / ${total} (${slides[current].dataset.title || ''})`;
+    notesBody.textContent = slides[current].dataset.notes || '';
+    history.replaceState(null, '', `#slide-${current + 1}`);
+    if (overviewOverlay.classList.contains('open')) buildOverview();
+  }
+
+  function toggleGrid(force) {
+    const open = typeof force === 'boolean' ? force : !overviewOverlay.classList.contains('open');
+    overviewOverlay.classList.toggle('open', open);
+    btnGrid.classList.toggle('active', open);
+    if (open) buildOverview();
+  }
+
+  function toggleNotes(force) {
+    const open = typeof force === 'boolean' ? force : !notesDrawer.classList.contains('open');
+    notesDrawer.classList.toggle('open', open);
+    btnNotes.classList.toggle('active', open);
+  }
+
+  document.getElementById('btn-prev').addEventListener('click', () => goTo(current - 1));
+  document.getElementById('btn-next').addEventListener('click', () => goTo(current + 1));
+  btnGrid.addEventListener('click', () => toggleGrid());
+  btnNotes.addEventListener('click', () => toggleNotes());
+  document.getElementById('btn-close-notes').addEventListener('click', () => toggleNotes(false));
+
+  document.addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+    if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); goTo(current + 1); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); goTo(current - 1); }
+    else if (e.key === 'Home') { goTo(0); }
+    else if (e.key === 'End') { goTo(total - 1); }
+    else if (e.key === 'g' || e.key === 'G') { toggleGrid(); }
+    else if (e.key === 'n' || e.key === 'N') { toggleNotes(); }
+    else if (e.key === 'Escape') { toggleGrid(false); toggleNotes(false); }
+  });
+
+  const hashMatch = window.location.hash.match(/^#slide-(\d+)$/);
+  if (hashMatch) {
+    const idx = parseInt(hashMatch[1], 10) - 1;
+    if (!Number.isNaN(idx)) goTo(idx);
+  } else { goTo(0); }
+})();
+</script>
+</body>
+</html>
