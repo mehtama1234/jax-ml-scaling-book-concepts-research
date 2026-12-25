@@ -1,13 +1,13 @@
 # Data Movement, Memory Boundaries, and Synchronization Overhead Govern Large-Scale Model Speed Far More Than Raw Peak Math
 
-- **Grounding Sources:** `research/deep-surveys/` (12 source-pinned surveys) & `data/exports/lab-verification-results.json` (12 deterministic Zero-GPU verification labs).
+- **Grounding Sources:** `research/deep-surveys/` (source-pinned surveys) & `data/exports/lab-verification-results.json` (deterministic local Python experiments).
 - **Review Gate:** `review_status: draft_awaiting_meaning_review` · `claims_allowed: false`
 
 ---
 
 **Why do clusters with enormous peak math ratings routinely deliver a fraction of their advertised speed during training and serving?**
 
-Because raw arithmetic is rarely the binding limit. Across twelve primary-source surveys and twelve deterministic verification labs, every major scaling surprise reduces to four physical constraints: moving bytes across memory and network links (`waiting_or_movement`), hitting hard memory capacity and precision ceilings (`boundary_constraint`), draining execution queues on host barriers (`feedback_or_delay`), and chasing misleading utilization proxies (`incentive_or_proxy_gap`).
+Because raw arithmetic is rarely the binding limit. Across primary-source surveys and reproducible local experiments, every major scaling surprise reduces to four physical constraints: moving bytes across memory and network links (`waiting_or_movement`), hitting hard memory capacity and precision ceilings (`boundary_constraint`), draining execution queues on host barriers (`feedback_or_delay`), and chasing misleading utilization proxies (`incentive_or_proxy_gap`).
 
 ## 1. The Byte-Movement Wall Inside Every Chip
 
