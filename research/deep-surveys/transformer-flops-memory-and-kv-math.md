@@ -22,7 +22,7 @@ Because training must store far more than the weights alone: mixed-precision upd
 3. **Activation Checkpointing (Recomputation):**
    Forward activations grow linearly with batch size, sequence length, and depth. Saving only layer boundaries and recomputing inner layer values during backward cuts activation memory by 5x–17x at the cost of one extra forward pass (~33% extra math).
 4. **Key-Value Cache & Sparse Expert Compression (`arXiv:2412.19437`):**
-   During serving, key-value cache size scales as $2 \cdot n_{\text{layers}} \cdot n_{\text{kv}} \cdot d_{\text{head}} \cdot L \cdot B \cdot \text{bytes}$. Grouped-Query Attention and DeepSeek-V3's **Multi-head Latent Attention** shrink key-value memory by 8x–28x, while DeepSeek-V3's **671B-total / 37B-active routed expert design** separates total parameter capacity from per-item math cost.
+   During serving, key-value cache size scales as $2 \cdot n_{\text{layers}} \cdot n_{\text{key-value}} \cdot d_{\text{head}} \cdot L \cdot B \cdot \text{bytes}$. Grouped-Query Attention and DeepSeek-V3's **Multi-head Latent Attention** shrink key-value memory by 8x–28x, while DeepSeek-V3's **671B-total / 37B-active routed expert design** separates total parameter capacity from per-item math cost.
 
 ## 2. Three-Lens Triangulation
 

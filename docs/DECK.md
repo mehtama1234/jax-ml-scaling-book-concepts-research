@@ -20,7 +20,7 @@ Because modern accelerators multiply numbers far faster than memory and network 
 
 ## Why Crossing Between Servers Slows Team Updates Ninefold
 - **Core Mechanism:** Intra-node links (`450 GB/s`) are nearly an order of magnitude faster than inter-node scale-out links (`50 GB/s`).
-- **Verified Numbers:** 8-way width-split `AllReduce` takes `0.261 ms` (`65.1%` MFU) on local links vs. `2.349 ms` (`17.2%` MFU) on scale-out links—a **`9.0x` communication slowdown**.
+- **Verified Numbers:** 8-way width-split `AllReduce` takes `0.261 ms` (`65.1%` useful math share) on local links vs. `2.349 ms` (`17.2%` useful math share) on scale-out links—a **`9.0x` communication slowdown**.
 - **Takeaway:** Pin high-frequency collectives to intra-node NVLink or TPU torus links.
 
 ---
@@ -41,7 +41,7 @@ Because modern accelerators multiply numbers far faster than memory and network 
 
 ## Why Combining Local Width Splits with Sharded Data Beats Pure Width or Pipelines
 - **Core Mechanism:** Pure width splitting saturates slow links, while small-microbatch pipelines suffer idle bubbles.
-- **Verified Numbers:** On 64 chips, pure 64-way TP = `6.5%` MFU; 8-stage PP ($M=8$) = `46.7%` bubble (`45.2%` MFU); hybrid 8-way TP × 8-way FSDP = **`91.8%` MFU (`14.22x` speedup over pure TP)**.
+- **Verified Numbers:** On 64 chips, pure 64-way TP = `6.5%` useful math share; 8-stage PP ($M=8$) = `46.7%` bubble (`45.2%` useful math share); hybrid 8-way TP × 8-way FSDP = **`91.8%` useful math share (`14.22x` speedup over pure TP)**.
 - **Takeaway:** Combine local TP with inter-node FSDP and large-microbatch PP rather than maxing out one axis.
 
 ---
@@ -61,9 +61,9 @@ Because modern accelerators multiply numbers far faster than memory and network 
 ---
 
 ## Why Raw Hardware Utilization Can Rise While True Training Progress Falls
-- **Core Mechanism:** HFU counts wasted recomputation and padding, while MFU counts only useful model math.
-- **Verified Numbers:** Plan A (5x faster 5 ms norm + extra recompute) lifts HFU to `59.2%` but drops MFU from `50.0%` to **`44.4%`**; Plan B (hiding `35 ms` collective + `10 ms` input stall) hits **`80.6%` MFU (`62.0 ms`, `1.61x` speedup)**.
-- **Takeaway:** Debug from traces and Amdahl's Law; always optimize end-to-end MFU.
+- **Core Mechanism:** HFU counts wasted recomputation and padding, while useful math share counts only useful model math.
+- **Verified Numbers:** Plan A (5x faster 5 ms norm + extra recompute) lifts HFU to `59.2%` but drops useful math share from `50.0%` to **`44.4%`**; Plan B (hiding `35 ms` collective + `10 ms` input stall) hits **`80.6%` useful math share (`62.0 ms`, `1.61x` speedup)**.
+- **Takeaway:** Debug from traces and Amdahl's Law; always optimize full-step useful math share.
 
 ---
 
@@ -89,6 +89,6 @@ Because modern accelerators multiply numbers far faster than memory and network 
 ---
 
 ## Why On-Chip Scratchpad Fusion and Bucketed Transfers Nearly Double Backward Speed
-- **Core Mechanism:** Register/SRAM fusion removes repeated memory round-trips, and bucketed async collectives hide behind backward math.
+- **Core Mechanism:** Register/on-chip scratchpad fusion removes repeated memory round-trips, and bucketed async collectives hide behind backward math.
 - **Verified Numbers:** Across 24 layers, fusion saves `25.2 ms` and bucketed overlap saves `23.25 ms`, cutting step time from `106.8 ms` to **`58.35 ms` (`1.83x` speedup)**.
 - **Takeaway:** Compile elementwise chains and bucket gradient collectives on dedicated streams.

@@ -21,9 +21,9 @@ Every compute step is bounded below by the slower of its math time and its memor
 
 Once a model outgrows a single chip, physical link speed and split geometry dictate cluster speed:
 
-- **Link Hierarchy Cliff (Lab 02):** Placing an 8-way width-split `AllReduce` on `450 GB/s` local links keeps communication at `0.261 ms` and useful math utilization (MFU) at **`65.1%`**. Moving the identical split across `50 GB/s` inter-node links inflates collective time **`9.0x`** to `2.349 ms` and collapses MFU to **`17.2%`**.
+- **Link Hierarchy Cliff (Lab 02):** Placing an 8-way width-split `AllReduce` on `450 GB/s` local links keeps communication at `0.261 ms` and useful math utilization (useful math share) at **`65.1%`**. Moving the identical split across `50 GB/s` inter-node links inflates collective time **`9.0x`** to `2.349 ms` and collapses useful math share to **`17.2%`**.
 - **Inner vs. Outer Axis Splits (Lab 03):** Splitting an outer non-contracting matrix axis across 8 chips transfers **`0.0 MB`**. Splitting the shared inner contracting axis forces a cross-chip sum where `ReduceScatter` moves `58.72 MB` (`293.6 us`) and `AllReduce` moves exactly **`2.0x`** as much: `117.44 MB` (`587.2 us`).
-- **Hybrid 4D Parallelism (Lab 05):** On 64 chips, pure 64-way width splitting saturates slow inter-node links (`6.5%` MFU) and 8-stage pipeline splitting with 8 microbatches loses `46.7%` to idle bubbles (`45.2%` MFU). Hybrid 8-way local width splitting paired with 8-way sharded data parallelism reaches **`91.8%` MFU (`14.22x` faster than pure 64-way width splitting)**.
+- **Hybrid 4D Parallelism (Lab 05):** On 64 chips, pure 64-way width splitting saturates slow inter-node links (`6.5%` useful math share) and 8-stage pipeline splitting with 8 microbatches loses `46.7%` to idle bubbles (`45.2%` useful math share). Hybrid 8-way local width splitting paired with 8-way sharded data parallelism reaches **`91.8%` useful math share (`14.22x` faster than pure 64-way width splitting)**.
 - **Sparse Expert Stragglers & Causal Sequence Skew (Labs 09 & 10):** In 8-GPU sparse expert routing over 8,192 items, sending `3,584` items (`3.5x` average) to one hot expert stretches synchronous step time **`2.80x`** (`640.8 us` to `1,792.8 us`) and drops average GPU utilization to **`28.6%`**. Similarly, contiguous 4-GPU splitting of a 4,096-position causal sequence forces GPU 3 to compute **`6.99x`** more attention pairs than GPU 0 (`3,670,528` vs. `524,800`), whereas symmetric Zig-Zag chunk pairing achieves **`1.0x` exact balance** and speeds up the bottleneck GPU **`1.75x`**.
 
 ## 3. Hard Memory Capacity and 8-Bit Numeric Boundaries
@@ -34,10 +34,10 @@ Once a model outgrows a single chip, physical link speed and split geometry dict
 ## 4. Synchronization Delays and Proxy Metrics
 
 - **Whole-Graph Async Dispatch (Lab 07):** Over 100 steps, eager execution with per-step Python host sync barriers takes `2,720.0 ms` (`44.1%` compute utilization). Whole-graph compilation with fused elementwise passes and 80% overlapped collectives cuts runtime to **`1,417.0 ms` (`84.7%` compute utilization, `1.92x` speedup)**.
-- **MFU vs. HFU Proxy Trap (Lab 08):** On a `100.0 ms` baseline step (`50.0%` MFU), speeding up a 5 ms normalization routine 5x while adding unnecessary recomputation inflates Hardware FLOPs Utilization to `59.2%` while **dropping true MFU to `44.4%`**. Attacking the `35 ms` exposed collective and `10 ms` input stall instead cuts step time to **`62.0 ms` (`80.6%` MFU, `1.61x` speedup)**.
+- **Useful Math Share vs. Raw Chip Busyness Proxy Trap (Lab 08):** On a `100.0 ms` baseline step (`50.0%` useful math share), speeding up a 5 ms normalization routine 5x while adding unnecessary recomputation inflates Hardware FLOPs Utilization to `59.2%` while **dropping true useful math share to `44.4%`**. Attacking the `35 ms` exposed collective and `10 ms` input stall instead cuts step time to **`62.0 ms` (`80.6%` useful math share, `1.61x` speedup)**.
 
-## 5. Actionable Systems Checklist
+## 5. Practical Systems Checklist
 
-1. Measure analytical roofline bounds and trace timelines before editing code; optimize end-to-end MFU, never raw HFU.
+1. Measure analytical roofline bounds and trace timelines before editing code; optimize full-step useful math share, never raw HFU.
 2. Map high-frequency `AllReduce` and `AllToAll` collectives onto fast intra-node links; keep pipeline and sharded data-parallel transfers on inter-node links.
 3. Eliminate per-step host syncs, fuse elementwise memory passes, bucket async collectives, balance causal sequence chunks via Zig-Zag pairing, and isolate 8-bit outliers with fine-grained block scaling.

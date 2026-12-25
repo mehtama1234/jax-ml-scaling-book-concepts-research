@@ -19,8 +19,8 @@ Because physical wires do not have uniform speed: moving data inside a single ti
 ## 1. First-Principles Mechanism (Course + Frontier Synthesis)
 
 1. **Inside the Chip — Systolic Arrays vs. Streaming Multiprocessors:**
-   - **TPUs** center on large systolic-array matrix-multiply units (e.g., $128 \times 128$), a vector unit, fast on-chip scratchpad memory (VMEM), and high-bandwidth memory (HBM).
-   - **GPUs** split compute across many streaming multiprocessors with matrix units, per-block shared scratchpad memory (SRAM), an L2 cache, and HBM.
+   - **TPUs** center on large systolic-array matrix-multiply units (e.g., $128 \times 128$), a vector unit, fast on-chip scratchpad memory (VMEM), and high-bandwidth memory (main chip memory).
+   - **GPUs** split compute across many streaming multiprocessors with matrix units, per-block shared scratchpad memory, an L2 cache, and main chip memory.
    - **Uneven Hardware Scaling (`arXiv:2603.05451`):** On Blackwell B200 GPUs, matrix throughput doubled while shared-memory bandwidth and exponential math units grew more slowly—forcing redesigned asynchronous pipelines and software-emulated exponentials to reach **1613 TFLOPs/s (71% 16-bit utilization)**.
 2. **Across Chips — 3D Torus + Optical Switches vs. NVLink + Fat-Tree:**
    - **TPU Pods (`03-tpus.txt`, `arXiv:2304.01433`, `arXiv:2606.15870`):** Chips wire directly to nearest neighbors in a 2D or 3D torus over high-speed inter-chip links. In **TPU v4**, optical circuit switches dynamically rewire 4,096-chip 3D torus slices at **under 5% of system cost and under 3% of power**, delivering 2.1x higher speed and 2.7x higher speed per watt than TPU v3, while SparseCores speed up embedding workloads 5x–7x using 5% of chip area and power.
@@ -35,4 +35,4 @@ Because physical wires do not have uniform speed: moving data inside a single ti
 
 ## 3. Observable Disproof Test
 
-Compare an 8-way width-split `AllReduce` mapped onto (a) 450 GB/s intra-node NVLink or local TPU links versus (b) 50 GB/s inter-node scale-out links at fixed model sizes (verified in `labs/lab02_topology_mapping.py`, where communication jumps 9.0x from `0.261 ms` to `2.349 ms` and MFU drops from `65.1%` to `17.2%`). If moving the collective across the slower tier did not inflate communication time proportionally, the link-hierarchy explanation would be falsified.
+Compare an 8-way width-split `AllReduce` mapped onto (a) 450 GB/s intra-node NVLink or local TPU links versus (b) 50 GB/s inter-node scale-out links at fixed model sizes (verified in `labs/lab02_topology_mapping.py`, where communication jumps 9.0x from `0.261 ms` to `2.349 ms` and useful math share drops from `65.1%` to `17.2%`). If moving the collective across the slower tier did not inflate communication time proportionally, the link-hierarchy explanation would be falsified.
